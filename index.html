@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>网上禅修堂 · 山林静修</title>
+  <meta name="description" content="清幽静谧的山林木构禅修堂：8席同修共修、离线自然声景、开脉轮颂钵长鸣与专业呼吸引导。" />
+
+  <!-- PWA & Fullscreen Mobile App Meta -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#111A15" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="网上禅修堂" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- ========================================================= -->
+  <!-- IMMERSIVE FOREST WOODEN PAVILION & SWAYING WHITE VEILS    -->
+  <!-- ========================================================= -->
+  <div class="sanctuary-backdrop" aria-hidden="true">
+    <!-- Minimal wooden pavilion eaves & beams -->
+    <svg class="timber-roof" viewBox="0 0 430 140" preserveAspectRatio="none" fill="none">
+      <defs>
+        <linearGradient id="woodBeam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3B2B1F"/>
+          <stop offset="65%" stop-color="#281D15"/>
+          <stop offset="100%" stop-color="#19130E"/>
+        </linearGradient>
+        <linearGradient id="veilLeft" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#F6F2E8" stop-opacity="0.22"/>
+          <stop offset="55%" stop-color="#EFE9DB" stop-opacity="0.09"/>
+          <stop offset="100%" stop-color="#EFE9DB" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="veilMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FAF7F0" stop-opacity="0.20"/>
+          <stop offset="50%" stop-color="#F2ECE0" stop-opacity="0.07"/>
+          <stop offset="100%" stop-color="#F2ECE0" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Flowing white linen veils draped from roof beam -->
+      <path class="veil veil-1" d="M18 14 C36 52, 84 62, 136 22 L126 132 C84 114, 38 126, 10 138 Z" fill="url(#veilLeft)"/>
+      <path class="veil veil-2" d="M124 14 C178 58, 252 58, 306 14 L318 124 C250 106, 180 112, 114 128 Z" fill="url(#veilMid)"/>
+      <path class="veil veil-3" d="M294 18 C342 60, 392 50, 414 14 L424 138 C388 122, 344 114, 302 132 Z" fill="url(#veilLeft)"/>
+
+      <!-- Thin wooden crossbeam & side pillars -->
+      <rect x="0" y="0" width="430" height="16" fill="url(#woodBeam)"/>
+      <line x1="0" y1="16" x2="430" y2="16" stroke="rgba(200,155,92,0.22)" stroke-width="1"/>
+      <rect x="0" y="16" width="8" height="124" fill="rgba(42,30,21,0.72)"/>
+      <rect x="422" y="16" width="8" height="124" fill="rgba(42,30,21,0.72)"/>
+    </svg>
+
+    <!-- Distant misty forest silhouettes -->
+    <svg class="forest-horizon" viewBox="0 0 430 160" preserveAspectRatio="none" fill="none">
+      <path class="mist-wave" d="M0 115 Q75 68 155 96 T315 84 T430 104 L430 160 L0 160 Z" fill="rgba(34,54,42,0.42)"/>
+      <path d="M0 132 Q110 98 220 120 T430 108 L430 160 L0 160 Z" fill="rgba(21,34,27,0.75)"/>
+    </svg>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MAIN APP SHELL                                            -->
+  <!-- ========================================================= -->
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-title-row">
+          <h1 class="brand-title">网上禅修堂</h1>
+          <span class="period-pill" id="period-tag">静修</span>
+        </div>
+        <div class="sync-status" id="sync-badge">
+          <span class="live-dot local"></span> 正在入堂…
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="sound-chip" id="sound-toggle-btn" aria-label="打开自然声景与脉轮音频调音台">
+          <span class="sound-wave" id="sound-wave-icon"><i></i><i></i><i></i></span>
+          <span id="sound-chip-label">山林声景</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Views -->
+    <main class="app-main">
+      <!-- ==================== VIEW 1: 禅堂 (HALL) ==================== -->
+      <section class="view active" id="view-hall" aria-label="山林禅修堂">
+        <!-- Multi-hall switcher (auto-overflow every 8 seats) -->
+        <div class="hall-tabs-wrap">
+          <div class="hall-tabs" id="hall-tabs" role="tablist" aria-label="禅堂切换"></div>
+        </div>
+
+        <div class="overflow-banner" id="overflow-notice" hidden></div>
+
+        <!-- Sanctuary floor: Wooden pavilion + 1 Teacher + 8 Cushions -->
+        <div class="sanctuary-card">
+          <div class="sanctuary-stage" id="cushion-stage">
+            <!-- Subtle concentric energy rings on wooden floor -->
+            <div class="floor-ring ring-outer" aria-hidden="true"></div>
+            <div class="floor-ring ring-inner" aria-hidden="true"></div>
+
+            <!-- Central Guiding Instructor -->
+            <div class="teacher-seat">
+              <div class="teacher-halo"></div>
+              <div class="teacher-pad" title="指导老师">
+                <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                  <circle cx="20" cy="12" r="3.8" fill="#E8C78E"/>
+                  <path d="M11.5 25.5C12.3 19.6 15.6 17.2 20 17.2C24.4 17.2 27.7 19.6 28.5 25.5" stroke="#E8C78E" stroke-width="2.1" stroke-linecap="round"/>
+                  <path d="M9 28C13.5 30.2 26.5 30.2 31 28" stroke="#C89B5C" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+                </svg>
+              </div>
+              <span class="teacher-label">指导老师</span>
+            </div>
+            <!-- 8 co-meditator cushion buttons injected by js/hall.js -->
+          </div>
+
+          <!-- Instructor quote -->
+          <div class="teacher-quote-box">
+            <p class="teacher-quote" id="teacher-quote">轻坐蒲团，听松风拂过白纱，将呼吸交还给山林。</p>
+          </div>
+        </div>
+
+        <!-- Seat status & quick start actions -->
+        <div class="seat-footer">
+          <div class="seat-meta-row">
+            <span class="seat-status-text" id="seat-status-text">轻触上方任一空蒲团落座，开启山林静修</span>
+            <div class="seat-mini-btns">
+              <button type="button" class="text-btn" id="edit-alias-btn">改禅号</button>
+              <button type="button" class="text-btn muted" id="leave-seat-btn" hidden>离座</button>
+            </div>
+          </div>
+
+          <div class="enter-actions" id="enter-actions" hidden>
+            <button type="button" class="btn-primary" id="quick-go-timer">进入静坐</button>
+            <button type="button" class="btn-secondary" id="quick-go-breath">专业观息</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: 静坐 (TIMER) ==================== -->
+      <section class="view" id="view-timer" aria-label="静坐定时">
+        <div class="center-stage">
+          <div class="timer-dial">
+            <svg class="dial-svg" viewBox="0 0 240 240">
+              <circle cx="120" cy="120" r="108" fill="none" stroke="rgba(127,160,135,0.14)" stroke-width="2.5"/>
+              <circle cx="120" cy="120" r="95" fill="none" stroke="rgba(200,155,92,0.16)" stroke-width="1" stroke-dasharray="3 6"/>
+              <circle cx="120" cy="120" r="82" fill="rgba(18,29,23,0.72)" stroke="rgba(200,155,92,0.3)" stroke-width="1.2"/>
+              <circle id="timer-progress" cx="120" cy="120" r="108" fill="none" stroke="#C89B5C" stroke-width="3.2" stroke-linecap="round" transform="rotate(-90 120 120)"/>
+            </svg>
+            <div class="dial-center">
+              <div class="dial-clock tabular-nums" id="timer-clock">15:00</div>
+              <div class="dial-sub" id="timer-status-sub">敲响铜钵 · 归于山林</div>
+            </div>
+          </div>
+
+          <!-- Setup presets -->
+          <div class="setup-area" id="timer-setup-area">
+            <div class="preset-row" role="group" aria-label="静坐时长预设">
+              <button type="button" class="chip-btn" data-min="5">5分</button>
+              <button type="button" class="chip-btn" data-min="10">10分</button>
+              <button type="button" class="chip-btn active" data-min="15">15分</button>
+              <button type="button" class="chip-btn" data-min="20">20分</button>
+              <button type="button" class="chip-btn" data-min="30">30分</button>
+              <button type="button" class="chip-btn" data-min="45">45分</button>
+              <button type="button" class="chip-btn" id="timer-custom-btn">自定义</button>
+            </div>
+
+            <div class="option-card">
+              <label class="option-row" for="interval-select">
+                <span>途中清磬提示</span>
+                <select id="interval-select" class="zen-select">
+                  <option value="off">无间隔音（全程止语）</option>
+                  <option value="half">半程轻敲清磬</option>
+                  <option value="5">每 5 分钟轻敲</option>
+                  <option value="10">每 10 分钟轻敲</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button type="button" class="btn-primary btn-lg" id="timer-primary-btn">敲钵起香</button>
+            <div class="secondary-row" id="timer-secondary-row" hidden>
+              <button type="button" class="btn-ghost" id="timer-silent-btn">纯粹止语全屏</button>
+              <button type="button" class="btn-ghost danger-soft" id="timer-finish-btn">提前收功</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: 观息 (BREATHWORK) ==================== -->
+      <section class="view" id="view-breath" aria-label="专业呼吸引导">
+        <div class="center-stage breath-stage">
+          <!-- Protocol selector -->
+          <div class="breath-config" id="breath-config-box">
+            <div class="protocol-grid" role="group" aria-label="呼吸法选择">
+              <button type="button" class="protocol-btn active" data-protocol="478">
+                <strong>4-7-8 安神</strong>
+                <span>舒缓焦虑助眠</span>
+              </button>
+              <button type="button" class="protocol-btn" data-protocol="box">
+                <strong>箱式 4-4-4-4</strong>
+                <span>稳定心率专注</span>
+              </button>
+              <button type="button" class="protocol-btn" data-protocol="sigh">
+                <strong>生理叹息</strong>
+                <span>快速释放高压</span>
+              </button>
+              <button type="button" class="protocol-btn" data-protocol="coherent">
+                <strong>共振 5.5-5.5</strong>
+                <span>深层禅定 HRV</span>
+              </button>
+            </div>
+            <p class="benefit-line" id="breath-benefit-text"></p>
+          </div>
+
+          <!-- Luminous breathing mandala -->
+          <div class="breath-visual">
+            <div class="breath-aura" id="breath-orb-aura"></div>
+            <div class="breath-orb" id="breath-orb">
+              <span class="breath-word" id="breath-phase-word">4-7-8 安神</span>
+              <span class="breath-sec tabular-nums" id="breath-phase-sec">6 轮 · 约 2 分钟</span>
+            </div>
+          </div>
+
+          <!-- Live professional instructor cue -->
+          <div class="guidance-card">
+            <p id="breath-guidance-text"></p>
+          </div>
+
+          <!-- Rounds & eyes-closed cue toggles -->
+          <div class="breath-toggles">
+            <div class="rounds-group">
+              <span class="mini-label">修习轮次</span>
+              <button type="button" class="mini-chip" data-rounds="4">4轮</button>
+              <button type="button" class="mini-chip active" data-rounds="6">6轮</button>
+              <button type="button" class="mini-chip" data-rounds="8">8轮</button>
+              <button type="button" class="mini-chip" data-rounds="12">12轮</button>
+            </div>
+            <div class="switch-row">
+              <label class="toggle-item">
+                <input type="checkbox" id="breath-cue-toggle" checked />
+                <span>闭眼提示音</span>
+              </label>
+              <label class="toggle-item">
+                <input type="checkbox" id="breath-haptic-toggle" checked />
+                <span>轻触震动</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary btn-lg" id="breath-start-btn">起式 · 开始观息</button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: 记录 (JOURNAL) ==================== -->
+      <section class="view" id="view-record" aria-label="禅修记录">
+        <div class="record-container">
+          <!-- KPI cards -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-num tabular-nums" id="stat-minutes">0</div>
+              <div class="stat-label">累计分钟</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num tabular-nums" id="stat-count">0</div>
+              <div class="stat-label">修习次数</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num accent tabular-nums" id="stat-streak">0天</div>
+              <div class="stat-label">连续修习</div>
+            </div>
+          </div>
+
+          <!-- Last 7 days dots -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>近 7 日山林足迹</span>
+              <span class="muted-small">纯本地隐私存储</span>
+            </div>
+            <div class="week-dots" id="week-dots"></div>
+          </div>
+
+          <!-- PWA Install Tip (auto-hidden if already in standalone PWA mode) -->
+          <div class="panel-card pwa-card" id="pwa-install-card">
+            <div class="panel-header">
+              <span>添加到手机主屏幕</span>
+              <button type="button" class="link-btn" id="pwa-install-btn" hidden>一键安装</button>
+            </div>
+            <p class="pwa-tip-text" id="pwa-tip-text">
+              iPhone Safari 点击底部「分享 → 添加到主屏幕」，安卓 Chrome 点击「安装应用」，即可无地址栏全屏运行并支持飞行模式离线禅修。
+            </p>
+          </div>
+
+          <!-- Session history -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>修习与觉察明细</span>
+              <div class="panel-actions">
+                <button type="button" class="text-btn" id="export-json-btn">导出</button>
+                <button type="button" class="text-btn muted" id="clear-records-btn">清空</button>
+              </div>
+            </div>
+            <div class="session-list" id="session-list">
+              <div class="empty-state">尚无修习记录。择一蒲团静坐或观息后，你的每一次觉察都会沉淀于此。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="主导航">
+      <button type="button" class="nav-btn active" data-view="hall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 4l9 6.5"/>
+          <path d="M5.5 10.5v8.5h13v-8.5"/>
+          <circle cx="12" cy="14.5" r="2"/>
+        </svg>
+        <span>禅堂</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="timer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8"/>
+          <path d="M12 9v4l2.5 1.8"/>
+          <path d="M9.5 2.5h5"/>
+        </svg>
+        <span>静坐</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="breath">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/>
+          <circle cx="12" cy="12" r="4.2"/>
+        </svg>
+        <span>观息</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="record">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 4.5h10.5a3 3 0 0 1 3 3V19.5H8a3 3 0 0 0-3 3v-18Z"/>
+          <path d="M8.5 9h6.5M8.5 13h5"/>
+        </svg>
+        <span>记录</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING SOUNDSCAPE & CHAKRA MIXER DRAWER                 -->
+  <!-- ========================================================= -->
+  <div class="sheet-backdrop" id="audio-sheet-backdrop" hidden></div>
+  <aside class="bottom-sheet" id="audio-sheet" aria-label="自然声景与开脉轮音乐调音台" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2>山林声景 · 脉轮共振</h2>
+        <p class="sheet-sub">纯本地实时合成，飞行模式依然完整发声</p>
+      </div>
+      <div class="sheet-header-btns">
+        <button type="button" class="mini-pill-btn" id="test-bowl-btn">敲钵试音</button>
+        <button type="button" class="mini-pill-btn primary" id="ambient-power-btn">开启声音</button>
+      </div>
+    </div>
+
+    <div class="sheet-section">
+      <div class="section-title">大自然声景混音</div>
+      <div class="slider-list">
+        <label class="slider-row">
+          <span>林间鸟鸣</span>
+          <input type="range" id="vol-birds" min="0" max="100" value="45" />
+        </label>
+        <label class="slider-row">
+          <span>山涧溪水</span>
+          <input type="range" id="vol-stream" min="0" max="100" value="40" />
+        </label>
+        <label class="slider-row">
+          <span>风拂树叶</span>
+          <input type="range" id="vol-wind" min="0" max="100" value="35" />
+        </label>
+        <label class="slider-row">
+          <span>林间细雨</span>
+          <input type="range" id="vol-rain" min="0" max="100" value="0" />
+        </label>
+      </div>
+    </div>
+
+    <div class="sheet-section">
+      <div class="section-title-row">
+        <span class="section-title">开脉轮悠长共振音乐</span>
+        <span class="chakra-freq-label" id="chakra-freq-readout">108 · 216 · 432 Hz</span>
+      </div>
+      <div class="chakra-grid" id="chakra-grid"></div>
+      <p class="chakra-desc" id="chakra-desc-text"></p>
+      <label class="slider-row">
+        <span>脉轮共振音量</span>
+        <input type="range" id="vol-chakra" min="0" max="100" value="50" />
+      </label>
+    </div>
+
+    <button type="button" class="btn-secondary sheet-close-btn" id="close-audio-sheet-btn">收起调音台</button>
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- POST-SESSION REFLECTION MODAL (收功觉察)                   -->
+  <!-- ========================================================= -->
+  <div class="modal-backdrop" id="reflection-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reflection-title">
+      <div class="modal-badge">钵声已歇 · 收功觉察</div>
+      <h2 id="reflection-title">圆满完成本次修习</h2>
+      <p class="modal-summary" id="reflection-summary"></p>
+
+      <div class="feeling-chips" id="feeling-chips">
+        <button type="button" class="feeling-chip active" data-feeling="清净安稳">清净安稳</button>
+        <button type="button" class="feeling-chip" data-feeling="神经放松">神经放松</button>
+        <button type="button" class="feeling-chip" data-feeling="呼吸绵长">呼吸绵长</button>
+        <button type="button" class="feeling-chip" data-feeling="清明觉察">清明觉察</button>
+        <button type="button" class="feeling-chip" data-feeling="杂念渐息">杂念渐息</button>
+      </div>
+
+      <textarea id="reflection-note" class="zen-textarea" rows="2" maxlength="200" placeholder="可记录一句此刻的觉察或收获（选填）…"></textarea>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="reflection-skip-btn">仅存记录</button>
+        <button type="button" class="btn-primary" id="reflection-save-btn">保存觉察</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- PURE SILENT FULLSCREEN OVERLAY (纯粹止语模式)              -->
+  <!-- ========================================================= -->
+  <div class="silent-overlay" id="silent-overlay" hidden>
+    <div class="silent-veil-glow"></div>
+    <div class="silent-ring">
+      <div class="silent-clock tabular-nums" id="silent-clock">15:00</div>
+      <div class="silent-hint">止语安坐 · 轻触退出全屏</div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="zen-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

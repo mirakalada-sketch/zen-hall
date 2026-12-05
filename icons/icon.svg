@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#1E3026"/>
+      <stop offset="55%" stop-color="#142019"/>
+      <stop offset="100%" stop-color="#0D1510"/>
+    </radialGradient>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C89B5C" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#7FA087" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#111A15" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E4BF84"/>
+      <stop offset="55%" stop-color="#C89B5C"/>
+      <stop offset="100%" stop-color="#9A713E"/>
+    </linearGradient>
+    <linearGradient id="veil" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F5EFE3" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#F5EFE3" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Himalayan forest background -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- Soft veil light from wooden roof beam -->
+  <path d="M96 0 C156 88, 356 88, 416 0 Z" fill="url(#veil)"/>
+
+  <!-- Ambient warm singing-bowl aura -->
+  <circle cx="256" cy="256" r="196" fill="url(#aura)"/>
+
+  <!-- Outer singing bowl acoustic halo -->
+  <circle cx="256" cy="256" r="154" fill="none" stroke="url(#gold)" stroke-width="11" stroke-linecap="round" stroke-dasharray="860 95" transform="rotate(-55 256 256)"/>
+
+  <!-- Middle misty moss ring -->
+  <circle cx="256" cy="256" r="118" fill="none" stroke="#7FA087" stroke-width="4" stroke-opacity="0.58"/>
+
+  <!-- Subtle inner copper resonance ring -->
+  <circle cx="256" cy="256" r="84" fill="none" stroke="#C89B5C" stroke-width="2" stroke-opacity="0.32" stroke-dasharray="6 10"/>
+
+  <!-- Minimal Himalayan ridge silhouette -->
+  <path d="M150 314 L214 226 L254 274 L298 214 L362 314" fill="none" stroke="#EDE7D9" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Ground horizon line -->
+  <path d="M174 342 Q256 356 338 342" fill="none" stroke="#C89B5C" stroke-width="5" stroke-linecap="round" stroke-opacity="0.72"/>
+
+  <!-- Zen zenith dot (moon / crown awareness) -->
+  <circle cx="256" cy="176" r="9" fill="#E4BF84"/>
+</svg>

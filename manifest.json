@@ -1,0 +1,40 @@
+{
+  "name": "网上禅修堂",
+  "short_name": "禅修堂",
+  "description": "清幽静谧的山林木构禅修空间：8席同修共修、离线自然声景、开脉轮颂钵长鸣与专业呼吸引导",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#111A15",
+  "theme_color": "#111A15",
+  "lang": "zh-CN",
+  "categories": ["health", "lifestyle", "wellness"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
