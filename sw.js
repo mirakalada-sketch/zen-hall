@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zen-hall-v2.0.0';
+const CACHE_NAME = 'zen-hall-v2.0.1';
 const CORE_ASSETS = [
   './',
   './index.html',

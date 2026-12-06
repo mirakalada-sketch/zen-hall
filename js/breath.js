@@ -6,7 +6,7 @@
  */
 
 export const QIZHI_STEPS = [
-  { key: 'qizhi_1', title: '一 · 双足盘坐', text: '请轻坐蒲团，开始毗卢七支坐调身。第一支，双足盘坐，稳稳安住于大地之上。', pauseMs: 1800 },
+  { key: 'qizhi_1', title: '一 · 双足盘坐', text: '请轻坐蒲团，以毗卢七支坐调整身姿。第一支，双足盘坐，稳稳安住于大地之上。', pauseMs: 1800 },
   { key: 'qizhi_2', title: '二 · 脊柱如松', text: '第二支，脊柱如松，自然端直，不僵硬也不塌腰。', pauseMs: 1700 },
   { key: 'qizhi_3', title: '三 · 双肩松沉', text: '第三支，双肩松沉，微微向后舒展，打开胸怀。', pauseMs: 1700 },
   { key: 'qizhi_4', title: '四 · 手结定印', text: '第四支，双手结禅定印，轻放于丹田之前。', pauseMs: 1700 },
