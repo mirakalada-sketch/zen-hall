@@ -364,78 +364,119 @@ input {
 .sanctuary-stage {
   position: relative;
   width: 100%;
-  height: 336px;
+  height: 368px;
+  perspective: 820px;
+}
+
+.wood-floor-3d {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 340px;
+  height: 320px;
+  transform: translate(-50%, -50%) rotateX(58deg);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(200, 155, 92, 0.16) 0%, rgba(58, 43, 31, 0.44) 48%, rgba(24, 34, 27, 0.16) 76%, transparent 100%);
+  border: 1px solid rgba(200, 155, 92, 0.18);
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
 }
 
 .floor-ring {
   position: absolute;
   left: 50%;
-  top: 52%;
+  top: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   pointer-events: none;
 }
 
 .floor-ring.ring-outer {
-  width: 286px;
-  height: 246px;
-  border: 1px dashed rgba(127, 160, 135, 0.16);
+  width: 82%;
+  height: 82%;
+  border: 1px dashed rgba(200, 155, 92, 0.22);
 }
 
 .floor-ring.ring-inner {
-  width: 164px;
-  height: 144px;
-  border: 1px solid rgba(200, 155, 92, 0.12);
+  width: 48%;
+  height: 48%;
+  border: 1px solid rgba(127, 160, 135, 0.22);
 }
 
-/* Central Teacher Seat */
+.floor-shadow {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 58px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(4, 8, 6, 0.72), transparent 72%);
+  pointer-events: none;
+}
+
+/* Central Teacher Seat (3D Ancient Zen Master) */
 .teacher-seat {
   position: absolute;
   left: 50%;
-  top: 14%;
+  top: 17%;
+  z-index: 8;
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
 }
 
 .teacher-halo {
   position: absolute;
-  width: 82px;
-  height: 82px;
-  top: -12px;
+  width: 112px;
+  height: 112px;
+  top: -8px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(228, 191, 132, 0.28), transparent 70%);
+  background: radial-gradient(circle, rgba(228, 191, 132, 0.34), rgba(127, 160, 135, 0.08) 56%, transparent 74%);
   animation: cushionBreath 7.5s ease-in-out infinite;
   pointer-events: none;
 }
 
-.teacher-pad {
-  position: relative;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 35% 30%, rgba(200, 155, 92, 0.28), rgba(28, 42, 34, 0.94));
-  border: 1.5px solid rgba(228, 191, 132, 0.65);
-  box-shadow: 0 0 22px rgba(200, 155, 92, 0.22);
+.teacher-shadow {
+  width: 74px;
+  height: 18px;
+  bottom: 15px;
 }
 
-.teacher-pad svg {
-  width: 34px;
-  height: 34px;
+.teacher-figure-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: figureFloat 8s ease-in-out infinite;
+}
+
+.teacher-sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(228, 191, 132, 0.2));
+  pointer-events: none;
 }
 
 .teacher-label {
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  position: relative;
+  margin-top: -2px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: rgba(16, 25, 20, 0.84);
+  border: 1px solid rgba(228, 191, 132, 0.38);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
   color: var(--gold-bright);
   font-weight: 500;
 }
 
-/* 8 Co-meditator Cushions */
+/* 8 3D Co-meditator Cushions & Flowing-Robe Figurines */
 .cushion-seat {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -444,102 +485,135 @@ input {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
   cursor: pointer;
-  min-width: 60px;
-  padding: 2px;
+  min-width: 68px;
+  padding: 0;
 }
 
 .cushion-halo {
   position: absolute;
-  width: 62px;
-  height: 62px;
-  top: -5px;
+  width: 80px;
+  height: 80px;
+  top: 2px;
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
 }
 
-.cushion-pad {
+.figure-wrap {
   position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: transform 0.24s ease, filter 0.24s ease;
 }
 
-.cushion-seat:active .cushion-pad {
+.cushion-seat.depth-mid .figure-wrap.has-figure {
+  width: 74px;
+  height: 74px;
+}
+
+.cushion-seat.depth-mid .figure-wrap.only-cushion {
+  width: 56px;
+  height: 56px;
+}
+
+.cushion-seat.depth-front .figure-wrap.has-figure {
+  width: 84px;
+  height: 84px;
+}
+
+.cushion-seat.depth-front .figure-wrap.only-cushion {
+  width: 62px;
+  height: 62px;
+}
+
+.figure-sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.cushion-seat:active .figure-wrap {
   transform: scale(0.93);
 }
 
-.cushion-seat.is-empty .cushion-pad {
-  background: rgba(20, 31, 25, 0.62);
-  border: 1.2px dashed rgba(127, 160, 135, 0.45);
-  color: var(--text-muted);
+.cushion-seat.is-empty .figure-wrap {
+  opacity: 0.84;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.48));
 }
 
 .cushion-seat.is-empty .cushion-halo {
-  opacity: 0.55;
-  background: radial-gradient(circle, rgba(127, 160, 135, 0.16), transparent 68%);
-  animation: cushionBreath 6s ease-in-out infinite;
+  opacity: 0.6;
+  width: 64px;
+  height: 36px;
+  top: auto;
+  bottom: 14px;
+  background: radial-gradient(ellipse at center, rgba(200, 155, 92, 0.28), transparent 72%);
+  animation: cushionBreath 5.2s ease-in-out infinite;
   animation-delay: var(--breath-delay, 0s);
 }
 
-.cushion-seat.is-occupied .cushion-pad {
-  background: radial-gradient(circle at 35% 30%, rgba(127, 160, 135, 0.22), rgba(21, 33, 27, 0.92));
-  border: 1.2px solid rgba(127, 160, 135, 0.5);
-  color: #cbe0cf;
+.cushion-seat.is-occupied .figure-wrap {
+  animation: figureFloat 8.5s ease-in-out infinite;
+  animation-delay: var(--breath-delay, 0s);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.52));
 }
 
 .cushion-seat.is-occupied .cushion-halo {
-  opacity: 0.65;
-  background: radial-gradient(circle, rgba(127, 160, 135, 0.22), transparent 68%);
+  opacity: 0.55;
+  background: radial-gradient(circle, rgba(127, 160, 135, 0.24), transparent 68%);
   animation: cushionBreath 8.5s ease-in-out infinite;
   animation-delay: var(--breath-delay, 0s);
 }
 
-.cushion-seat.is-self .cushion-pad {
-  background: radial-gradient(circle at 35% 30%, rgba(200, 155, 92, 0.34), rgba(26, 39, 31, 0.95));
-  border: 1.6px solid var(--gold-bright);
-  color: var(--gold-bright);
-  box-shadow: 0 0 18px rgba(200, 155, 92, 0.32);
+.cushion-seat.is-self .figure-wrap {
+  animation: figureFloat 6.8s ease-in-out infinite;
+  filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 13px rgba(228, 191, 132, 0.52));
 }
 
 .cushion-seat.is-self .cushion-halo {
-  opacity: 0.9;
-  background: radial-gradient(circle, rgba(200, 155, 92, 0.34), transparent 70%);
+  opacity: 0.92;
+  background: radial-gradient(circle, rgba(228, 191, 132, 0.38), rgba(127, 160, 135, 0.1) 58%, transparent 74%);
   animation: cushionBreath 6.5s ease-in-out infinite;
 }
 
-.meditator-icon {
-  width: 30px;
-  height: 30px;
-}
-
-.seat-num {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
-}
-
 .cushion-label {
-  font-size: 10.5px;
+  position: relative;
+  margin-top: -3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(12, 20, 16, 0.78);
+  border: 1px solid rgba(127, 160, 135, 0.2);
+  font-size: 10px;
   color: var(--text-sub);
   white-space: nowrap;
-  max-width: 68px;
+  max-width: 76px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .cushion-seat.is-self .cushion-label {
   color: var(--gold-bright);
+  border-color: rgba(228, 191, 132, 0.45);
+  background: rgba(24, 34, 26, 0.9);
   font-weight: 500;
 }
 
 .cushion-seat.is-empty .cushion-label {
   color: var(--text-muted);
+  border-style: dashed;
+}
+
+@keyframes figureFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.015); }
+}
+
+@keyframes seatAppear {
+  from { opacity: 0; transform: translateY(-10px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0px) scale(1); }
 }
 
 @keyframes cushionBreath {
@@ -885,9 +959,16 @@ input {
 .switch-row {
   display: flex;
   justify-content: center;
-  gap: 22px;
+  gap: 18px;
   font-size: 12.5px;
   color: var(--text-sub);
+}
+
+.switch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: center;
+  gap: 8px 22px;
 }
 
 .toggle-item {

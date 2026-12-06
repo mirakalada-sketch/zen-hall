@@ -1,6 +1,6 @@
 /**
- * HallView — Renders the wooden-beam & white-veil forest meditation hall
- * with 1 central teacher cushion + 8 curved co-meditator cushions and multi-hall auto-overflow.
+ * HallView — Renders the 3D-perspective wooden-beam & white-veil forest meditation hall
+ * with 1 central 3D ancient zen master + 8 curved 3D flowing-robe co-meditators / straw cushions.
  */
 
 const TEACHER_QUOTES = {
@@ -22,19 +22,41 @@ const TEACHER_QUOTES = {
   ]
 };
 
-// Curved sanctuary coordinates for 8 cushions around the central instructor (percentage x, y)
-const SEAT_POSITIONS = [
-  // Inner arc (4 seats closer to the instructor)
-  { seatNo: 1, x: 20, y: 40, phase: '0s' },
-  { seatNo: 2, x: 40, y: 48, phase: '1.4s' },
-  { seatNo: 3, x: 60, y: 48, phase: '2.9s' },
-  { seatNo: 4, x: 80, y: 40, phase: '4.1s' },
-  // Outer arc (4 seats framing the sanctuary)
-  { seatNo: 5, x: 15, y: 74, phase: '0.8s' },
-  { seatNo: 6, x: 38, y: 82, phase: '2.3s' },
-  { seatNo: 7, x: 62, y: 82, phase: '3.6s' },
-  { seatNo: 8, x: 85, y: 74, phase: '5.0s' }
+const PEER_FIGURES = [
+  './assets/figures/peer_female.png',
+  './assets/figures/peer_male.png',
+  './assets/figures/peer_earth.png'
 ];
+
+const SELF_FIGURE = './assets/figures/self_avatar.png';
+const EMPTY_CUSHION = './assets/figures/cushion_empty.png';
+
+// 3D depth-layered sanctuary coordinates (inner arc mid-ground, outer arc foreground)
+const SEAT_POSITIONS = [
+  // Inner arc (4 seats — slightly further back, scale 0.92)
+  { seatNo: 1, x: 16, y: 45, depth: 'mid', z: 12, phase: '0s' },
+  { seatNo: 2, x: 38, y: 52, depth: 'mid', z: 14, phase: '1.4s' },
+  { seatNo: 3, x: 62, y: 52, depth: 'mid', z: 14, phase: '2.9s' },
+  { seatNo: 4, x: 84, y: 45, depth: 'mid', z: 12, phase: '4.1s' },
+  // Outer arc (4 seats — foreground perspective, scale 1.04)
+  { seatNo: 5, x: 14, y: 78, depth: 'front', z: 22, phase: '0.8s' },
+  { seatNo: 6, x: 38, y: 84, depth: 'front', z: 24, phase: '2.3s' },
+  { seatNo: 7, x: 62, y: 84, depth: 'front', z: 24, phase: '3.6s' },
+  { seatNo: 8, x: 86, y: 78, depth: 'front', z: 22, phase: '5.0s' }
+];
+
+function pickPeerFigure(clientId, seatNo) {
+  // Ensure distinct ancient-robe variety across seats in the same hall
+  if (String(clientId || '').startsWith('ambient-')) {
+    return PEER_FIGURES[(seatNo - 1) % PEER_FIGURES.length];
+  }
+  const str = String(clientId || seatNo || '0');
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return PEER_FIGURES[(hash + seatNo) % PEER_FIGURES.length];
+}
 
 export function getTimeOfDayGreeting() {
   const h = new Date().getHours();
@@ -99,7 +121,6 @@ export class HallController {
     const stage = this.el.cushionStage;
     if (!stage) return;
 
-    // Remove old cushion nodes while keeping the central instructor node intact
     stage.querySelectorAll('.cushion-seat').forEach((n) => n.remove());
 
     const activeHall = state.halls.find((h) => h.id === state.activeHallId);
@@ -112,9 +133,10 @@ export class HallController {
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `cushion-seat ${isSelf ? 'is-self' : isOccupied ? 'is-occupied' : 'is-empty'}`;
+      btn.className = `cushion-seat depth-${pos.depth} ${isSelf ? 'is-self' : isOccupied ? 'is-occupied' : 'is-empty'}`;
       btn.style.left = `${pos.x}%`;
       btn.style.top = `${pos.y}%`;
+      btn.style.zIndex = String(pos.z);
       btn.style.setProperty('--breath-delay', pos.phase);
       btn.setAttribute(
         'aria-label',
@@ -125,20 +147,21 @@ export class HallController {
             : `${pos.seatNo}号空蒲团，点击落座`
       );
 
+      const spriteSrc = isSelf
+        ? SELF_FIGURE
+        : isOccupied
+          ? pickPeerFigure(occ.clientId, pos.seatNo)
+          : EMPTY_CUSHION;
+
+      const labelText = isSelf ? `${occ.alias} · 己` : isOccupied ? occ.alias : `${pos.seatNo}号空蒲团`;
+
       btn.innerHTML = `
         <span class="cushion-halo"></span>
-        <span class="cushion-pad">
-          ${
-            isSelf || isOccupied
-              ? `<svg class="meditator-icon" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-                   <circle cx="18" cy="11.5" r="3.4" fill="currentColor" opacity="0.92"/>
-                   <path d="M11 23.5C11.6 18.8 14.3 16.5 18 16.5C21.7 16.5 24.4 18.8 25 23.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/>
-                   <path d="M8.5 25.5C12.2 27.2 23.8 27.2 27.5 25.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
-                 </svg>`
-              : `<span class="seat-num">${pos.seatNo}</span>`
-          }
+        <span class="floor-shadow"></span>
+        <span class="figure-wrap ${isSelf || isOccupied ? 'has-figure' : 'only-cushion'}">
+          <img class="figure-sprite" src="${spriteSrc}" alt="" draggable="false" />
         </span>
-        <span class="cushion-label">${isSelf ? `${occ.alias} (己)` : isOccupied ? occ.alias : '空蒲团'}</span>
+        <span class="cushion-label">${labelText}</span>
       `;
 
       btn.addEventListener('click', () => {
@@ -156,7 +179,6 @@ export class HallController {
       stage.appendChild(btn);
     });
 
-    // Overflow banner when viewing a full hall and not seated inside it
     if (this.el.overflowNotice) {
       const seatedHere = state.mySeat && state.mySeat.hallId === state.activeHallId;
       if (activeHall && activeHall.isFull && !seatedHere && state.recommendedHallId !== activeHall.id) {

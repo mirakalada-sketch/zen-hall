@@ -53,6 +53,8 @@ export function loadPrefs() {
     intervalBell: 'off', // 'off' | '5' | '10' | 'half'
     breathProtocol: '478',
     breathRounds: 6,
+    breathVoiceGuide: true,
+    breathQizhiPrep: true,
     breathAudioCue: true,
     breathHaptic: true,
     chakraPreset: 'himalaya',
@@ -61,7 +63,8 @@ export function loadPrefs() {
       stream: 0.4,
       wind: 0.35,
       rain: 0,
-      chakra: 0.5
+      chakra: 0.5,
+      voice: 0.9
     },
     lastHallId: 'songfeng',
     lastSeatNo: null

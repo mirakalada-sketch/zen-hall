@@ -172,8 +172,11 @@ const breathCtrl = new BreathworkController(
     phaseSec: document.getElementById('breath-phase-sec'),
     orb: document.getElementById('breath-orb'),
     orbAura: document.getElementById('breath-orb-aura'),
+    voiceToggle: document.getElementById('breath-voice-toggle'),
+    qizhiToggle: document.getElementById('breath-qizhi-toggle'),
     cueToggle: document.getElementById('breath-cue-toggle'),
     hapticToggle: document.getElementById('breath-haptic-toggle'),
+    skipPrepBtn: document.getElementById('breath-skip-prep-btn'),
     startBtn: document.getElementById('breath-start-btn'),
     configBox: document.getElementById('breath-config-box')
   },
@@ -270,7 +273,8 @@ const sliderMap = [
   ['vol-stream', 'stream'],
   ['vol-wind', 'wind'],
   ['vol-rain', 'rain'],
-  ['vol-chakra', 'chakra']
+  ['vol-chakra', 'chakra'],
+  ['vol-voice', 'voice']
 ];
 
 sliderMap.forEach(([id, key]) => {
@@ -462,6 +466,12 @@ pwaInstallBtn?.addEventListener('click', async () => {
 });
 
 if ('serviceWorker' in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });

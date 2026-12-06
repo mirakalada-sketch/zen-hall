@@ -100,26 +100,25 @@
 
         <div class="overflow-banner" id="overflow-notice" hidden></div>
 
-        <!-- Sanctuary floor: Wooden pavilion + 1 Teacher + 8 Cushions -->
+        <!-- Sanctuary floor: 3D Wooden pavilion + 1 3D Zen Master + 8 3D Cushions/Peers -->
         <div class="sanctuary-card">
           <div class="sanctuary-stage" id="cushion-stage">
-            <!-- Subtle concentric energy rings on wooden floor -->
-            <div class="floor-ring ring-outer" aria-hidden="true"></div>
-            <div class="floor-ring ring-inner" aria-hidden="true"></div>
+            <!-- 3D tilted cedar-wood sanctuary floor plane -->
+            <div class="wood-floor-3d" aria-hidden="true">
+              <div class="floor-ring ring-outer"></div>
+              <div class="floor-ring ring-inner"></div>
+            </div>
 
-            <!-- Central Guiding Instructor -->
+            <!-- Central Guiding Instructor (3D Ancient Zen Master) -->
             <div class="teacher-seat">
               <div class="teacher-halo"></div>
-              <div class="teacher-pad" title="指导老师">
-                <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                  <circle cx="20" cy="12" r="3.8" fill="#E8C78E"/>
-                  <path d="M11.5 25.5C12.3 19.6 15.6 17.2 20 17.2C24.4 17.2 27.7 19.6 28.5 25.5" stroke="#E8C78E" stroke-width="2.1" stroke-linecap="round"/>
-                  <path d="M9 28C13.5 30.2 26.5 30.2 31 28" stroke="#C89B5C" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
-                </svg>
+              <div class="floor-shadow teacher-shadow"></div>
+              <div class="teacher-figure-wrap" title="指导老师">
+                <img class="teacher-sprite" src="./assets/figures/teacher.png" alt="指导老师" draggable="false" />
               </div>
               <span class="teacher-label">指导老师</span>
             </div>
-            <!-- 8 co-meditator cushion buttons injected by js/hall.js -->
+            <!-- 8 3D co-meditator cushions / flowing-robe figures injected by js/hall.js -->
           </div>
 
           <!-- Instructor quote -->
@@ -236,7 +235,7 @@
             <p id="breath-guidance-text"></p>
           </div>
 
-          <!-- Rounds & eyes-closed cue toggles -->
+          <!-- Rounds & eyes-closed voice/haptic cue toggles -->
           <div class="breath-toggles">
             <div class="rounds-group">
               <span class="mini-label">修习轮次</span>
@@ -245,10 +244,18 @@
               <button type="button" class="mini-chip" data-rounds="8">8轮</button>
               <button type="button" class="mini-chip" data-rounds="12">12轮</button>
             </div>
-            <div class="switch-row">
+            <div class="switch-row switch-grid">
+              <label class="toggle-item">
+                <input type="checkbox" id="breath-voice-toggle" checked />
+                <span>真人语音引导</span>
+              </label>
+              <label class="toggle-item">
+                <input type="checkbox" id="breath-qizhi-toggle" checked />
+                <span>七支坐调身</span>
+              </label>
               <label class="toggle-item">
                 <input type="checkbox" id="breath-cue-toggle" checked />
-                <span>闭眼提示音</span>
+                <span>柔音提示</span>
               </label>
               <label class="toggle-item">
                 <input type="checkbox" id="breath-haptic-toggle" checked />
@@ -257,7 +264,10 @@
             </div>
           </div>
 
-          <button type="button" class="btn-primary btn-lg" id="breath-start-btn">起式 · 开始观息</button>
+          <div class="action-stack">
+            <button type="button" class="btn-primary btn-lg" id="breath-start-btn">起式 · 真人语音观息</button>
+            <button type="button" class="btn-ghost" id="breath-skip-prep-btn" hidden>跳过七支坐，直接入息</button>
+          </div>
         </div>
       </section>
 
@@ -401,6 +411,10 @@
       <label class="slider-row">
         <span>脉轮共振音量</span>
         <input type="range" id="vol-chakra" min="0" max="100" value="50" />
+      </label>
+      <label class="slider-row" style="margin-top:10px;">
+        <span>导师引导语音</span>
+        <input type="range" id="vol-voice" min="0" max="100" value="90" />
       </label>
     </div>
 

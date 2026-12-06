@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zen-hall-v1.0.1';
+const CACHE_NAME = 'zen-hall-v2.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,30 @@ const CORE_ASSETS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './assets/figures/teacher.png',
+  './assets/figures/peer_female.png',
+  './assets/figures/peer_male.png',
+  './assets/figures/peer_earth.png',
+  './assets/figures/self_avatar.png',
+  './assets/figures/cushion_empty.png',
+  './audio/voice/qizhi_1.mp3',
+  './audio/voice/qizhi_2.mp3',
+  './audio/voice/qizhi_3.mp3',
+  './audio/voice/qizhi_4.mp3',
+  './audio/voice/qizhi_5.mp3',
+  './audio/voice/qizhi_6.mp3',
+  './audio/voice/qizhi_7.mp3',
+  './audio/voice/breath_inhale.mp3',
+  './audio/voice/breath_inhale_slow.mp3',
+  './audio/voice/breath_inhale_deep.mp3',
+  './audio/voice/breath_inhale_topup.mp3',
+  './audio/voice/breath_hold.mp3',
+  './audio/voice/breath_hold_short.mp3',
+  './audio/voice/breath_exhale.mp3',
+  './audio/voice/breath_exhale_long.mp3',
+  './audio/voice/breath_rest.mp3',
+  './audio/voice/breath_closing.mp3'
 ];
 
 self.addEventListener('install', (event) => {
@@ -51,20 +74,37 @@ self.addEventListener('fetch', (event) => {
   // Only handle same-origin static requests
   if (url.origin !== self.location.origin) return;
 
+  const isCodeOrDoc =
+    request.mode === 'navigate' ||
+    /\.(html|css|js|json)$/i.test(url.pathname) ||
+    url.pathname.endsWith('/');
+
+  if (isCodeOrDoc) {
+    // Network-first for HTML/CSS/JS so PWA upgrades cleanly, with instant offline cache fallback
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) => {
+            if (cached) return cached;
+            if (request.mode === 'navigate') return caches.match('./index.html');
+            return new Response('', { status: 503, statusText: 'Offline' });
+          })
+        )
+    );
+    return;
+  }
+
+  // Cache-first for heavy immutable media assets (3D PNG sprites & voice MP3s)
   event.respondWith(
     caches.match(request).then((cached) => {
-      if (cached) {
-        // Stale-while-revalidate for smooth offline + fresh updates
-        fetch(request)
-          .then((response) => {
-            if (response && response.status === 200 && response.type === 'basic') {
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
-            }
-          })
-          .catch(() => {});
-        return cached;
-      }
-
+      if (cached) return cached;
       return fetch(request)
         .then((response) => {
           if (response && response.status === 200 && response.type === 'basic') {
@@ -73,12 +113,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => {
-          if (request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-          return new Response('', { status: 503, statusText: 'Offline' });
-        });
+        .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
     })
   );
 });

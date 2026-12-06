@@ -64,10 +64,32 @@ export const CHAKRA_PRESETS = [
   }
 ];
 
+export const VOICE_CLIPS = {
+  qizhi_1: './audio/voice/qizhi_1.mp3',
+  qizhi_2: './audio/voice/qizhi_2.mp3',
+  qizhi_3: './audio/voice/qizhi_3.mp3',
+  qizhi_4: './audio/voice/qizhi_4.mp3',
+  qizhi_5: './audio/voice/qizhi_5.mp3',
+  qizhi_6: './audio/voice/qizhi_6.mp3',
+  qizhi_7: './audio/voice/qizhi_7.mp3',
+  breath_inhale: './audio/voice/breath_inhale.mp3',
+  breath_inhale_slow: './audio/voice/breath_inhale_slow.mp3',
+  breath_inhale_deep: './audio/voice/breath_inhale_deep.mp3',
+  breath_inhale_topup: './audio/voice/breath_inhale_topup.mp3',
+  breath_hold: './audio/voice/breath_hold.mp3',
+  breath_hold_short: './audio/voice/breath_hold_short.mp3',
+  breath_exhale: './audio/voice/breath_exhale.mp3',
+  breath_exhale_long: './audio/voice/breath_exhale_long.mp3',
+  breath_rest: './audio/voice/breath_rest.mp3',
+  breath_closing: './audio/voice/breath_closing.mp3'
+};
+
 export class ZenAudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.ambientBus = null;
+    this.voiceBus = null;
     this.reverbNode = null;
     this.reverbSend = null;
     this.pinkBuffer = null;
@@ -79,7 +101,8 @@ export class ZenAudioEngine {
       stream: 0.4,
       wind: 0.35,
       rain: 0,
-      chakra: 0.5
+      chakra: 0.5,
+      voice: 0.9
     };
     this.chakraPresetId = 'himalaya';
     this.ambientActive = false;
@@ -89,6 +112,13 @@ export class ZenAudioEngine {
     this._birdTimer = null;
     this._dropletTimer = null;
     this._sympatheticTimer = null;
+
+    // Real human voice guidance cache & active playback handle
+    this._voiceBuffers = new Map();
+    this._voiceLoading = new Map();
+    this._activeVoiceSrc = null;
+    this._activeVoiceGain = null;
+    this._voiceToken = 0;
   }
 
   ensureContext() {
@@ -99,6 +129,21 @@ export class ZenAudioEngine {
 
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.masterMuted ? 0 : 0.85;
+
+      // Ambient bus allows gentle ducking while the instructor speaks
+      this.ambientBus = this.ctx.createGain();
+      this.ambientBus.gain.value = 1.0;
+      this.ambientBus.connect(this.masterGain);
+
+      // Dedicated warm human voice bus
+      this.voiceBus = this.ctx.createGain();
+      this.voiceBus.gain.value = this.levels.voice ?? 0.9;
+      const voiceHp = this.ctx.createBiquadFilter();
+      voiceHp.type = 'highpass';
+      voiceHp.frequency.value = 95;
+      voiceHp.connect(this.voiceBus);
+      this.voiceInput = voiceHp;
+      this.voiceBus.connect(this.masterGain);
 
       // Soft limiter / compressor so multi-track mixing stays lush and never clips
       this.compressor = this.ctx.createDynamicsCompressor();
@@ -118,7 +163,13 @@ export class ZenAudioEngine {
       this.reverbSend = this.ctx.createGain();
       this.reverbSend.gain.value = 0.48;
       this.reverbSend.connect(this.reverbNode);
-      this.reverbNode.connect(this.masterGain);
+      this.reverbNode.connect(this.ambientBus);
+
+      // Subtle hall acoustic space for voice (keeps speech crystal clear yet atmospheric)
+      this.voiceReverbSend = this.ctx.createGain();
+      this.voiceReverbSend.gain.value = 0.16;
+      this.voiceBus.connect(this.voiceReverbSend);
+      this.voiceReverbSend.connect(this.reverbNode);
 
       this.pinkBuffer = this._createNoiseBuffer(6, 'pink');
       this.brownBuffer = this._createNoiseBuffer(6, 'brown');
@@ -128,6 +179,147 @@ export class ZenAudioEngine {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  async preloadVoices(keys = Object.keys(VOICE_CLIPS)) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    await Promise.all(keys.map((k) => this._loadVoiceBuffer(k).catch(() => null)));
+  }
+
+  async _loadVoiceBuffer(key) {
+    if (this._voiceBuffers.has(key)) return this._voiceBuffers.get(key);
+    if (this._voiceLoading.has(key)) return this._voiceLoading.get(key);
+    const url = VOICE_CLIPS[key];
+    if (!url || !this.ctx) return null;
+
+    const promise = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arr) => this.ctx.decodeAudioData(arr))
+      .then((buf) => {
+        this._voiceBuffers.set(key, buf);
+        this._voiceLoading.delete(key);
+        return buf;
+      })
+      .catch(() => {
+        this._voiceLoading.delete(key);
+        return null;
+      });
+
+    this._voiceLoading.set(key, promise);
+    return promise;
+  }
+
+  stopVoice() {
+    this._voiceToken += 1;
+    if (this._activeVoiceSrc) {
+      try {
+        if (this._activeVoiceGain && this.ctx) {
+          this._activeVoiceGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+        }
+        const s = this._activeVoiceSrc;
+        setTimeout(() => {
+          try { s.stop(); } catch (_) {}
+          try { s.disconnect(); } catch (_) {}
+        }, 60);
+      } catch (_) {}
+      this._activeVoiceSrc = null;
+      this._activeVoiceGain = null;
+    }
+    if (this.ambientBus && this.ctx) {
+      this.ambientBus.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.25);
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+  }
+
+  /**
+   * Play a pre-recorded serene Mandarin human guidance clip with subtle wooden-hall reverb
+   * and automatic gentle ambient ducking. Falls back to Web Speech API if clip unavailable.
+   * Resolves when playback completes (or is cancelled).
+   */
+  async playVoice(key, fallbackText = '', { duckAmbient = true } = {}) {
+    const ctx = this.ensureContext();
+    if (!ctx || this.masterMuted || (this.levels.voice ?? 0.9) <= 0.01) return;
+
+    this.stopVoice();
+    const myToken = this._voiceToken;
+
+    const buffer = await this._loadVoiceBuffer(key);
+    if (myToken !== this._voiceToken) return;
+
+    if (!buffer) {
+      return this._speakFallback(fallbackText, myToken);
+    }
+
+    return new Promise((resolve) => {
+      if (myToken !== this._voiceToken) {
+        resolve();
+        return;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(1.0, ctx.currentTime + 0.03);
+
+      src.connect(g);
+      g.connect(this.voiceInput);
+
+      this._activeVoiceSrc = src;
+      this._activeVoiceGain = g;
+
+      if (duckAmbient && this.ambientBus) {
+        this.ambientBus.gain.setTargetAtTime(0.72, ctx.currentTime, 0.18);
+      }
+
+      src.onended = () => {
+        if (this._activeVoiceSrc === src) {
+          this._activeVoiceSrc = null;
+          this._activeVoiceGain = null;
+        }
+        if (duckAmbient && this.ambientBus && myToken === this._voiceToken) {
+          this.ambientBus.gain.setTargetAtTime(1.0, ctx.currentTime, 0.35);
+        }
+        resolve();
+      };
+
+      try {
+        src.start(ctx.currentTime);
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  _speakFallback(text, token) {
+    if (!text || typeof window === 'undefined' || !window.speechSynthesis) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      if (token !== this._voiceToken) return resolve();
+      try {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-CN';
+        utter.rate = 0.84;
+        utter.pitch = 0.95;
+        utter.volume = Math.min(1, this.levels.voice ?? 0.9);
+        const voices = window.speechSynthesis.getVoices();
+        const zh = voices.find((v) => /zh[-_]CN/i.test(v.lang));
+        if (zh) utter.voice = zh;
+        utter.onend = () => resolve();
+        utter.onerror = () => resolve();
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        resolve();
+      }
+    });
   }
 
   _createHallImpulse(durationSec, decayRate) {
@@ -370,6 +562,9 @@ export class ZenAudioEngine {
   setLevel(key, value) {
     const v = Math.max(0, Math.min(1, Number(value) || 0));
     this.levels[key] = v;
+    if (key === 'voice' && this.voiceBus && this.ctx) {
+      this.voiceBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.12);
+    }
     if (this.ambientActive) {
       this._applyAllLevels();
     }
@@ -387,6 +582,9 @@ export class ZenAudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
 
+    if (this.voiceBus) {
+      this.voiceBus.gain.setTargetAtTime(this.levels.voice ?? 0.9, now, 0.12);
+    }
     if (this._layers.stream) {
       this._layers.stream.gain.gain.setTargetAtTime(this.levels.stream * 0.42, now, 0.2);
     }
@@ -439,7 +637,7 @@ export class ZenAudioEngine {
     src.connect(bp2);
     bp1.connect(outGain);
     bp2.connect(outGain);
-    outGain.connect(this.masterGain);
+    outGain.connect(this.ambientBus);
     outGain.connect(this.reverbSend);
 
     src.start();
@@ -528,7 +726,7 @@ export class ZenAudioEngine {
     src.connect(lp);
     lp.connect(swellGain);
     swellGain.connect(outGain);
-    outGain.connect(this.masterGain);
+    outGain.connect(this.ambientBus);
     outGain.connect(this.reverbSend);
 
     src.start();
@@ -558,7 +756,7 @@ export class ZenAudioEngine {
     src.connect(hp);
     hp.connect(lp);
     lp.connect(outGain);
-    outGain.connect(this.masterGain);
+    outGain.connect(this.ambientBus);
 
     src.start();
     this._layers.rain = { gain: outGain, nodes: [src, hp, lp, outGain] };
@@ -661,7 +859,7 @@ export class ZenAudioEngine {
     nodes.push(filterLfo, filterLfoGain);
 
     toneFilter.connect(bus);
-    bus.connect(this.masterGain);
+    bus.connect(this.ambientBus);
     bus.connect(this.reverbSend);
 
     const addVoice = (freq, amp, panPos = 0, type = 'sine') => {
