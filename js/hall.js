@@ -28,7 +28,10 @@ const PEER_FIGURES = [
   './assets/figures/peer_earth.png'
 ];
 
-const SELF_FIGURE = './assets/figures/self_avatar.png';
+const SELF_FIGURES = {
+  female: './assets/figures/self_female.png',
+  male: './assets/figures/self_avatar.png'
+};
 const EMPTY_CUSHION = './assets/figures/cushion_empty.png';
 
 // 3D depth-layered sanctuary coordinates (inner arc mid-ground, outer arc foreground)
@@ -45,7 +48,12 @@ const SEAT_POSITIONS = [
   { seatNo: 8, x: 86, y: 78, depth: 'front', z: 22, phase: '5.0s' }
 ];
 
-function pickPeerFigure(clientId, seatNo) {
+function pickPeerFigure(occupant, seatNo) {
+  if (occupant?.avatar === 'female') return './assets/figures/peer_female.png';
+  if (occupant?.avatar === 'male') {
+    return seatNo % 2 === 0 ? './assets/figures/peer_male.png' : './assets/figures/peer_earth.png';
+  }
+  const clientId = occupant?.clientId;
   // Ensure distinct ancient-robe variety across seats in the same hall
   if (String(clientId || '').startsWith('ambient-')) {
     return PEER_FIGURES[(seatNo - 1) % PEER_FIGURES.length];
@@ -148,9 +156,9 @@ export class HallController {
       );
 
       const spriteSrc = isSelf
-        ? SELF_FIGURE
+        ? (SELF_FIGURES[state.identity.avatar] || SELF_FIGURES.female)
         : isOccupied
-          ? pickPeerFigure(occ.clientId, pos.seatNo)
+          ? pickPeerFigure(occ, pos.seatNo)
           : EMPTY_CUSHION;
 
       const labelText = isSelf ? `${occ.alias} · 己` : isOccupied ? occ.alias : `${pos.seatNo}号空蒲团`;

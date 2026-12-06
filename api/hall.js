@@ -48,6 +48,10 @@ function sanitizeMode(raw) {
   return allowed.includes(raw) ? raw : '静坐中';
 }
 
+function sanitizeAvatar(raw) {
+  return raw === 'female' || raw === 'male' ? raw : null;
+}
+
 function createRedisClient(env, fetchImpl = fetch) {
   const url = (env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL || '').replace(/\/$/, '');
   const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN || '';
@@ -124,6 +128,7 @@ async function readHallSnapshot(redis, requestedHallId) {
             occupant = {
               clientId: parsed.clientId,
               alias: parsed.alias || '同修',
+              avatar: sanitizeAvatar(parsed.avatar),
               mode: parsed.mode || '静坐中',
               seatedAt: parsed.seatedAt || Date.now()
             };
@@ -251,6 +256,7 @@ export async function handleHallRequest(req, res, deps = {}) {
       }
 
       const alias = sanitizeAlias(body.alias);
+      const avatar = sanitizeAvatar(body.avatar);
       const mode = sanitizeMode(body.mode);
       const key = seatKey(hallId, seatNo);
 
@@ -258,6 +264,7 @@ export async function handleHallRequest(req, res, deps = {}) {
         const payload = JSON.stringify({
           clientId,
           alias,
+          avatar,
           mode,
           seatedAt: Date.now(),
           updatedAt: Date.now()
@@ -311,6 +318,7 @@ export async function handleHallRequest(req, res, deps = {}) {
         const payload = JSON.stringify({
           clientId,
           alias,
+          avatar: avatar || sanitizeAvatar(current?.avatar),
           mode,
           seatedAt: current?.seatedAt || Date.now(),
           updatedAt: Date.now()

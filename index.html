@@ -132,7 +132,7 @@
           <div class="seat-meta-row">
             <span class="seat-status-text" id="seat-status-text">轻触上方任一空蒲团落座，开启山林静修</span>
             <div class="seat-mini-btns">
-              <button type="button" class="text-btn" id="edit-alias-btn">改禅号</button>
+              <button type="button" class="text-btn" id="edit-alias-btn">形象 / 禅号</button>
               <button type="button" class="text-btn muted" id="leave-seat-btn" hidden>离座</button>
             </div>
           </div>
@@ -420,6 +420,44 @@
 
     <button type="button" class="btn-secondary sheet-close-btn" id="close-audio-sheet-btn">收起调音台</button>
   </aside>
+
+  <!-- ========================================================= -->
+  <!-- IDENTITY & AVATAR PICKER MODAL (入堂择衣 · 男/女形象与禅号) -->
+  <!-- ========================================================= -->
+  <div class="modal-backdrop" id="identity-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="identity-title">
+      <div class="modal-badge">初入山林 · 择衣落座</div>
+      <h2 id="identity-title">选择你的禅修形象</h2>
+      <p class="modal-summary">选定后将展示在蒲团之上，并同步给同堂共修的同修（随时可更换）。</p>
+
+      <div class="avatar-picker-grid" id="avatar-picker-grid">
+        <button type="button" class="avatar-option active" data-avatar="female">
+          <div class="avatar-preview-box">
+            <img src="./assets/figures/self_female.png" alt="古风女禅者" draggable="false" />
+          </div>
+          <strong>女禅者</strong>
+          <span>月白金纹 · 素纱飘逸</span>
+        </button>
+        <button type="button" class="avatar-option" data-avatar="male">
+          <div class="avatar-preview-box">
+            <img src="./assets/figures/self_avatar.png" alt="古风男禅者" draggable="false" />
+          </div>
+          <strong>男禅者</strong>
+          <span>月白金纹 · 宽袖长袍</span>
+        </button>
+      </div>
+
+      <label class="identity-input-wrap" for="identity-alias-input">
+        <span>共修禅号</span>
+        <input id="identity-alias-input" class="zen-input" type="text" maxlength="12" placeholder="输入你的禅号（如：清风、素心）" />
+      </label>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="identity-cancel-btn">暂先观堂</button>
+        <button type="button" class="btn-primary" id="identity-confirm-btn">择衣入堂</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ========================================================= -->
   <!-- POST-SESSION REFLECTION MODAL (收功觉察)                   -->

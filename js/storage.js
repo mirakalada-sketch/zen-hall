@@ -20,7 +20,13 @@ export function getOrCreateIdentity() {
     const raw = localStorage.getItem(KEYS.IDENTITY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.clientId && parsed.alias) return parsed;
+      if (parsed && parsed.clientId && parsed.alias) {
+        return {
+          clientId: parsed.clientId,
+          alias: parsed.alias,
+          avatar: parsed.avatar === 'female' || parsed.avatar === 'male' ? parsed.avatar : null
+        };
+      }
     }
   } catch (_) {}
 
@@ -29,22 +35,30 @@ export function getOrCreateIdentity() {
       ? crypto.randomUUID()
       : `zen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const alias = ZEN_ALIASES[Math.floor(Math.random() * ZEN_ALIASES.length)];
-  const identity = { clientId, alias };
+  const identity = { clientId, alias, avatar: null };
   try {
     localStorage.setItem(KEYS.IDENTITY, JSON.stringify(identity));
   } catch (_) {}
   return identity;
 }
 
-export function updateAlias(newAlias) {
-  const clean = String(newAlias || '').trim().slice(0, 12);
-  if (!clean) return getOrCreateIdentity();
+export function updateIdentity({ alias, avatar }) {
   const id = getOrCreateIdentity();
-  id.alias = clean;
+  if (typeof alias === 'string') {
+    const clean = alias.trim().slice(0, 12);
+    if (clean) id.alias = clean;
+  }
+  if (avatar === 'female' || avatar === 'male') {
+    id.avatar = avatar;
+  }
   try {
     localStorage.setItem(KEYS.IDENTITY, JSON.stringify(id));
   } catch (_) {}
   return id;
+}
+
+export function updateAlias(newAlias) {
+  return updateIdentity({ alias: newAlias });
 }
 
 export function loadPrefs() {

@@ -109,6 +109,7 @@ export class PresenceManager {
             seatNo,
             clientId: this.identity.clientId,
             alias: this.identity.alias,
+            avatar: this.identity.avatar,
             mode: this.currentPracticeMode
           })
         });
@@ -239,6 +240,7 @@ export class PresenceManager {
           occupant: {
             clientId: this.identity.clientId,
             alias: this.identity.alias,
+            avatar: this.identity.avatar,
             mode: this.currentPracticeMode,
             isSelf: true
           }
@@ -276,6 +278,7 @@ export class PresenceManager {
           seatNo: this.mySeat.seatNo,
           clientId: this.identity.clientId,
           alias: this.identity.alias,
+          avatar: this.identity.avatar,
           mode: this.currentPracticeMode
         })
       });

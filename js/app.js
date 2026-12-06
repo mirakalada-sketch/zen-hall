@@ -14,7 +14,7 @@ import {
   loadPrefs,
   loadSessions,
   savePrefs,
-  updateAlias
+  updateIdentity
 } from './storage.js';
 import { MeditationTimer } from './timer.js';
 
@@ -78,19 +78,11 @@ const hallCtrl = new HallController(
     },
     onSelectSeat: async (hallId, seatNo) => {
       audio.ensureContext();
-      const res = await presence.joinSeat(hallId, seatNo);
-      if (!res.ok) {
-        showToast(res.message || '该蒲团已有同修落座');
+      if (!identity.avatar) {
+        openIdentityModal({ hallId, seatNo });
         return;
       }
-      audio.playBowl('seat');
-      if (!audio.ambientActive) {
-        audio.startAmbient();
-        syncAudioUI();
-      }
-      savePrefs({ lastHallId: hallId, lastSeatNo: seatNo });
-      const hall = presence.getActiveHall();
-      showToast(`已落座 ${hall.name} · ${seatNo} 号蒲团`);
+      await seatAndChime(hallId, seatNo);
     },
     onQuickEnterPractice: () => {
       switchView('timer');
@@ -103,6 +95,78 @@ const presence = new PresenceManager(identity, (state) => {
   hallCtrl.render(state);
 });
 
+async function seatAndChime(hallId, seatNo) {
+  const res = await presence.joinSeat(hallId, seatNo);
+  if (!res.ok) {
+    showToast(res.message || '该蒲团已有同修落座');
+    return;
+  }
+  audio.playBowl('seat');
+  if (!audio.ambientActive) {
+    audio.startAmbient();
+    syncAudioUI();
+  }
+  savePrefs({ lastHallId: hallId, lastSeatNo: seatNo });
+  const hall = presence.getActiveHall();
+  showToast(`已落座 ${hall.name} · ${seatNo} 号蒲团`);
+}
+
+// ---------------- Identity & Gender Avatar Picker ----------------
+
+const identityModal = document.getElementById('identity-modal');
+const identityAliasInput = document.getElementById('identity-alias-input');
+const identityConfirmBtn = document.getElementById('identity-confirm-btn');
+let pendingSeatTarget = null;
+let draftAvatar = identity.avatar || 'female';
+
+function syncAvatarPickerUI() {
+  document.querySelectorAll('.avatar-option').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.avatar === draftAvatar);
+  });
+}
+
+function openIdentityModal(seatTarget = null) {
+  pendingSeatTarget = seatTarget;
+  draftAvatar = identity.avatar || 'female';
+  if (identityAliasInput) identityAliasInput.value = identity.alias || '';
+  if (identityConfirmBtn) {
+    identityConfirmBtn.textContent = seatTarget ? `择衣落座 ${seatTarget.seatNo} 号蒲团` : '保存形象与禅号';
+  }
+  syncAvatarPickerUI();
+  if (identityModal) identityModal.hidden = false;
+}
+
+document.querySelectorAll('.avatar-option').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    draftAvatar = btn.dataset.avatar === 'male' ? 'male' : 'female';
+    syncAvatarPickerUI();
+  });
+});
+
+document.getElementById('identity-cancel-btn')?.addEventListener('click', () => {
+  pendingSeatTarget = null;
+  if (identityModal) identityModal.hidden = true;
+});
+
+identityConfirmBtn?.addEventListener('click', async () => {
+  const nextAlias = identityAliasInput ? identityAliasInput.value.trim() : '';
+  identity = updateIdentity({
+    alias: nextAlias || identity.alias,
+    avatar: draftAvatar
+  });
+  presence.setIdentity(identity);
+  if (identityModal) identityModal.hidden = true;
+
+  if (pendingSeatTarget) {
+    const target = pendingSeatTarget;
+    pendingSeatTarget = null;
+    audio.ensureContext();
+    await seatAndChime(target.hallId, target.seatNo);
+  } else {
+    showToast(`已设为「${identity.alias} · ${draftAvatar === 'female' ? '女禅者' : '男禅者'}」`);
+  }
+});
+
 document.getElementById('quick-go-timer')?.addEventListener('click', () => switchView('timer'));
 document.getElementById('quick-go-breath')?.addEventListener('click', () => switchView('breath'));
 
@@ -112,11 +176,7 @@ document.getElementById('leave-seat-btn')?.addEventListener('click', async () =>
 });
 
 document.getElementById('edit-alias-btn')?.addEventListener('click', () => {
-  const next = window.prompt('请输入你的禅号（最多 12 字，共修堂内匿名显示）：', identity.alias);
-  if (!next || !next.trim()) return;
-  identity = updateAlias(next);
-  presence.setIdentity(identity);
-  showToast(`禅号已更新为「${identity.alias}」`);
+  openIdentityModal(null);
 });
 
 // ---------------- Meditation Timer ----------------
@@ -480,4 +540,9 @@ if ('serviceWorker' in navigator) {
 // ---------------- Bootstrap ----------------
 
 renderJournal();
-presence.init(prefs.lastHallId || 'songfeng');
+presence.init(prefs.lastHallId || 'songfeng').then(() => {
+  // Gently prompt gender/robe & alias selection on very first visit
+  if (!identity.avatar) {
+    openIdentityModal(null);
+  }
+});

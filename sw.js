@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zen-hall-v2.0.1';
+const CACHE_NAME = 'zen-hall-v2.1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const CORE_ASSETS = [
   './assets/figures/peer_male.png',
   './assets/figures/peer_earth.png',
   './assets/figures/self_avatar.png',
+  './assets/figures/self_female.png',
   './assets/figures/cushion_empty.png',
   './audio/voice/qizhi_1.mp3',
   './audio/voice/qizhi_2.mp3',
