@@ -1,7 +1,8 @@
 /**
- * ZenAudioEngine v3 — 100% Real Nature Field Recordings + Real Tibetan Singing Bowl
- * + Pure-Sine Himalayan Chakra Resonance + Male Zen Master Voice Guidance.
- * Zero synthetic noise generators, zero ConvolverNode hiss/buzz.
+ * ZenAudioEngine v3.1 — Mobile-Safe Ultra-Clean Audio Graph:
+ * 100% Real 48kHz Nature Field Recordings + Real Tibetan Singing Bowl + Pure-Sine Chakra Resonance.
+ * Zero synthetic noise, zero ConvolverNode, zero DynamicsCompressorNode, zero modulated BiquadFilter
+ * (eliminates all iOS Safari / Android WebView crackling & phone-speaker sub-bass rattle).
  */
 
 export const CHAKRA_PRESETS = [
@@ -95,10 +96,10 @@ export const VOICE_CLIPS = {
 };
 
 const AMBIENT_GAIN_SCALE = {
-  birds: 0.62,
-  stream: 0.46,
-  wind: 0.44,
-  rain: 0.45
+  birds: 0.56,
+  stream: 0.42,
+  wind: 0.38,
+  rain: 0.40
 };
 
 export class ZenAudioEngine {
@@ -146,33 +147,20 @@ export class ZenAudioEngine {
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
 
+      // Ultra-clean direct master bus with generous headroom (no DynamicsCompressorNode — avoids iOS WebKit crackle)
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.masterMuted ? 0 : 0.9;
-
-      // Transparent peak safety limiter only
-      this.limiter = this.ctx.createDynamicsCompressor();
-      this.limiter.threshold.value = -2;
-      this.limiter.knee.value = 6;
-      this.limiter.ratio.value = 12;
-      this.limiter.attack.value = 0.005;
-      this.limiter.release.value = 0.15;
-
-      this.masterGain.connect(this.limiter);
-      this.limiter.connect(this.ctx.destination);
+      this.masterGain.gain.value = this.masterMuted ? 0 : 0.78;
+      this.masterGain.connect(this.ctx.destination);
 
       // Ambient bus allows smooth ducking while the Zen Master speaks
       this.ambientBus = this.ctx.createGain();
       this.ambientBus.gain.value = 1.0;
       this.ambientBus.connect(this.masterGain);
 
-      // Clean direct human voice bus (no noise convolver)
+      // Clean direct human voice bus (zero filters or convolvers)
       this.voiceBus = this.ctx.createGain();
       this.voiceBus.gain.value = this.levels.voice ?? 0.9;
-      const voiceHp = this.ctx.createBiquadFilter();
-      voiceHp.type = 'highpass';
-      voiceHp.frequency.value = 85;
-      voiceHp.connect(this.voiceBus);
-      this.voiceInput = voiceHp;
+      this.voiceInput = this.voiceBus;
       this.voiceBus.connect(this.masterGain);
 
       // Warm-preload the real Tibetan singing bowl in the background
@@ -608,7 +596,7 @@ export class ZenAudioEngine {
   setMasterMuted(muted) {
     this.masterMuted = muted;
     if (this.ctx && this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.9, this.ctx.currentTime, 0.12);
+      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.78, this.ctx.currentTime, 0.12);
     }
   }
 
@@ -651,13 +639,14 @@ export class ZenAudioEngine {
     });
 
     if (this._chakraNodes && this._chakraNodes.gain) {
-      const target = (this.levels.chakra || 0) * 0.22;
+      const target = (this.levels.chakra || 0) * 0.16;
       this._chakraNodes.gain.gain.setTargetAtTime(target <= 0.001 ? 0.0001 : target, now, 0.35);
     }
   }
 
   /**
-   * 100% pure-sine penetrating Himalayan chakra resonance (zero noise, zero triangle buzz)
+   * 100% pure-sine penetrating Himalayan chakra resonance — phone-speaker safe
+   * (zero modulated BiquadFilter, zero StereoPanner, gentle sub-bass so mobile speakers never buzz)
    */
   _startChakraLayer(presetId) {
     if (!this.ctx || !presetId || presetId === 'off') return;
@@ -670,26 +659,10 @@ export class ZenAudioEngine {
 
     const bus = ctx.createGain();
     bus.gain.setValueAtTime(0.0001, now);
-    bus.gain.setTargetAtTime((this.levels.chakra || 0) * 0.22, now, 1.6);
-
-    const toneFilter = ctx.createBiquadFilter();
-    toneFilter.type = 'lowpass';
-    toneFilter.frequency.value = 680;
-    toneFilter.Q.value = 0.5;
-
-    const filterLfo = ctx.createOscillator();
-    filterLfo.frequency.value = 0.055;
-    const filterLfoGain = ctx.createGain();
-    filterLfoGain.gain.value = 180;
-    filterLfo.connect(filterLfoGain);
-    filterLfoGain.connect(toneFilter.frequency);
-    filterLfo.start(now);
-    nodes.push(filterLfo, filterLfoGain);
-
-    toneFilter.connect(bus);
+    bus.gain.setTargetAtTime((this.levels.chakra || 0) * 0.16, now, 1.8);
     bus.connect(this.ambientBus);
 
-    const addPureSine = (freq, amp, panPos = 0) => {
+    const addPureSine = (freq, amp) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
@@ -697,29 +670,22 @@ export class ZenAudioEngine {
       g.gain.value = amp;
 
       osc.connect(g);
-      if (ctx.createStereoPanner && panPos !== 0) {
-        const pan = ctx.createStereoPanner();
-        pan.pan.value = panPos;
-        g.connect(pan);
-        pan.connect(toneFilter);
-        nodes.push(pan);
-      } else {
-        g.connect(toneFilter);
-      }
+      g.connect(bus);
       osc.start(now);
       nodes.push(osc, g);
     };
 
-    addPureSine(preset.sub, 0.22, 0);
-    addPureSine(preset.base, 0.2, -0.35);
-    addPureSine(preset.base + (preset.shimmerHz || 0.65), 0.19, 0.35);
-    addPureSine(preset.base * 1.5, 0.05, 0.12);
-    addPureSine(preset.high, 0.055, -0.15);
+    // Gentle sub-bass (0.06) so tiny phone speakers never mechanically rattle/buzz
+    addPureSine(preset.sub, 0.06);
+    addPureSine(preset.base, 0.18);
+    addPureSine(preset.base + (preset.shimmerHz || 0.65), 0.17);
+    addPureSine(preset.base * 1.5, 0.045);
+    addPureSine(preset.high, 0.05);
     if (preset.shimmer) {
-      addPureSine(preset.shimmer, 0.02, 0.2);
+      addPureSine(preset.shimmer, 0.018);
     }
 
-    this._chakraNodes = { gain: bus, nodes: [...nodes, toneFilter, bus] };
+    this._chakraNodes = { gain: bus, nodes: [...nodes, bus] };
 
     const scheduleSwell = () => {
       if (!this.ambientActive || this.chakraPresetId !== presetId) return;
