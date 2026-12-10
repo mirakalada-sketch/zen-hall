@@ -1,6 +1,7 @@
 /**
- * ZenAudioEngine v2 — Ultra-clean, zero-static offline Web Audio API soundscape,
- * pure-sine Himalayan chakra resonance, and serene male Zen Master voice guidance.
+ * ZenAudioEngine v3 — 100% Real Nature Field Recordings + Real Tibetan Singing Bowl
+ * + Pure-Sine Himalayan Chakra Resonance + Male Zen Master Voice Guidance.
+ * Zero synthetic noise generators, zero ConvolverNode hiss/buzz.
  */
 
 export const CHAKRA_PRESETS = [
@@ -8,7 +9,7 @@ export const CHAKRA_PRESETS = [
     id: 'off',
     name: '静音',
     freqLabel: '关闭',
-    desc: '仅保留自然声景与起止铜钵'
+    desc: '仅保留真实自然声景与起止铜钵'
   },
   {
     id: 'himalaya',
@@ -64,6 +65,15 @@ export const CHAKRA_PRESETS = [
   }
 ];
 
+export const AMBIENT_TRACKS = {
+  birds: './audio/ambient/birds.mp3',
+  stream: './audio/ambient/stream.mp3',
+  wind: './audio/ambient/wind.mp3',
+  rain: './audio/ambient/rain.mp3'
+};
+
+export const BOWL_TRACK = './audio/ambient/bowl.mp3';
+
 export const VOICE_CLIPS = {
   qizhi_1: './audio/voice/qizhi_1.mp3',
   qizhi_2: './audio/voice/qizhi_2.mp3',
@@ -84,19 +94,21 @@ export const VOICE_CLIPS = {
   breath_closing: './audio/voice/breath_closing.mp3'
 };
 
+const AMBIENT_GAIN_SCALE = {
+  birds: 0.62,
+  stream: 0.46,
+  wind: 0.44,
+  rain: 0.45
+};
+
 export class ZenAudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.limiter = null;
     this.ambientBus = null;
     this.voiceBus = null;
     this.voiceInput = null;
-    this.reverbNode = null;
-    this.reverbSend = null;
-
-    this.streamNoiseBuffer = null;
-    this.windNoiseBuffer = null;
-    this.rainNoiseBuffer = null;
 
     this.masterMuted = false;
     this.levels = {
@@ -110,10 +122,15 @@ export class ZenAudioEngine {
     this.chakraPresetId = 'himalaya';
     this.ambientActive = false;
 
+    this._ambientBuffers = new Map();
+    this._ambientLoading = new Map();
     this._layers = {};
+    this._ambientSessionToken = 0;
+
+    this._bowlBuffer = null;
+    this._bowlLoading = null;
+
     this._chakraNodes = null;
-    this._birdTimer = null;
-    this._dropletTimer = null;
     this._sympatheticTimer = null;
 
     this._voiceBuffers = new Map();
@@ -130,11 +147,11 @@ export class ZenAudioEngine {
       this.ctx = new AudioCtx();
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.masterMuted ? 0 : 0.88;
+      this.masterGain.gain.value = this.masterMuted ? 0 : 0.9;
 
-      // Gentle safety limiter only (no aggressive pumping of quiet background)
+      // Transparent peak safety limiter only
       this.limiter = this.ctx.createDynamicsCompressor();
-      this.limiter.threshold.value = -3;
+      this.limiter.threshold.value = -2;
       this.limiter.knee.value = 6;
       this.limiter.ratio.value = 12;
       this.limiter.attack.value = 0.005;
@@ -148,7 +165,7 @@ export class ZenAudioEngine {
       this.ambientBus.gain.value = 1.0;
       this.ambientBus.connect(this.masterGain);
 
-      // Clean warm human voice bus
+      // Clean direct human voice bus (no noise convolver)
       this.voiceBus = this.ctx.createGain();
       this.voiceBus.gain.value = this.levels.voice ?? 0.9;
       const voiceHp = this.ctx.createBiquadFilter();
@@ -158,31 +175,8 @@ export class ZenAudioEngine {
       this.voiceInput = voiceHp;
       this.voiceBus.connect(this.masterGain);
 
-      // Silky heavily damped wooden-hall reverb (ONLY for tonal bells, birds, droplets & subtle voice — NEVER for noise layers)
-      this.reverbNode = this.ctx.createConvolver();
-      this.reverbNode.normalize = true;
-      this.reverbNode.buffer = this._createSmoothHallImpulse(2.4, 3.0);
-
-      const reverbLp = this.ctx.createBiquadFilter();
-      reverbLp.type = 'lowpass';
-      reverbLp.frequency.value = 1800;
-
-      this.reverbSend = this.ctx.createGain();
-      this.reverbSend.gain.value = 0.24;
-      this.reverbSend.connect(this.reverbNode);
-      this.reverbNode.connect(reverbLp);
-      reverbLp.connect(this.ambientBus);
-
-      // Subtle hall warmth for teacher voice
-      this.voiceReverbSend = this.ctx.createGain();
-      this.voiceReverbSend.gain.value = 0.09;
-      this.voiceBus.connect(this.voiceReverbSend);
-      this.voiceReverbSend.connect(this.reverbNode);
-
-      // Three independent, uncorrelated, velvety low-passed noise buffers (zero comb-filtering, zero loop clicks)
-      this.streamNoiseBuffer = this._createVelvetNoiseBuffer(10, 0.78);
-      this.windNoiseBuffer = this._createVelvetNoiseBuffer(12, 0.93);
-      this.rainNoiseBuffer = this._createVelvetNoiseBuffer(10, 0.65);
+      // Warm-preload the real Tibetan singing bowl in the background
+      this._loadBowlBuffer().catch(() => null);
     }
 
     if (this.ctx.state === 'suspended') {
@@ -191,74 +185,90 @@ export class ZenAudioEngine {
     return this.ctx;
   }
 
-  _createSmoothHallImpulse(durationSec, decayRate) {
-    const rate = this.ctx.sampleRate;
-    const length = Math.floor(rate * durationSec);
-    const impulse = this.ctx.createBuffer(2, length, rate);
-
-    for (let ch = 0; ch < 2; ch++) {
-      const data = impulse.getChannelData(ch);
-      let s1 = 0;
-      let s2 = 0;
-      for (let i = 0; i < length; i++) {
-        const t = i / length;
-        // Soft fade-in over first 15ms avoids harsh initial slap
-        const onset = Math.min(1, i / (rate * 0.015));
-        const env = onset * Math.pow(1 - t, decayRate);
-        const white = Math.random() * 2 - 1;
-        // Double one-pole smoothing for silky wooden warmth with zero grain
-        s1 = s1 * 0.84 + white * 0.16;
-        s2 = s2 * 0.84 + s1 * 0.16;
-        data[i] = s2 * env;
-      }
-    }
-    return impulse;
-  }
-
   /**
-   * Generates a silky, uncorrelated stereo noise buffer with equal-power loop crossfade
-   * and heavy analog-style smoothing so it never sounds like electrical static.
+   * Trims MP3 encoder padding (65ms each end) and applies a 1.6s equal-power
+   * sine/cosine loop crossfade directly on PCM samples for 100% gapless, click-free looping.
    */
-  _createVelvetNoiseBuffer(durationSec, smoothness = 0.85) {
-    const rate = this.ctx.sampleRate;
-    const fadeLen = Math.floor(rate * 1.4);
-    const rawLen = Math.floor(rate * durationSec) + fadeLen;
-    const finalLen = rawLen - fadeLen;
-    const buffer = this.ctx.createBuffer(2, finalLen, rate);
+  _makeSeamlessLoopBuffer(rawBuf, fadeSec = 1.6) {
+    const rate = rawBuf.sampleRate;
+    const trim = Math.min(Math.floor(rate * 0.065), Math.floor(rawBuf.length * 0.05));
+    const usableLen = rawBuf.length - trim * 2;
+    if (usableLen <= rate * 2) return rawBuf;
 
-    for (let ch = 0; ch < 2; ch++) {
-      const raw = new Float32Array(rawLen);
-      let a = 0;
-      let b = 0;
-      let dc = 0;
-      let peak = 0.0001;
-      const alpha = 1 - smoothness;
+    const fadeLen = Math.min(Math.floor(rate * fadeSec), Math.floor(usableLen * 0.25));
+    const outLen = usableLen - fadeLen;
+    const channels = rawBuf.numberOfChannels;
+    const loopBuf = this.ctx.createBuffer(channels, outLen, rate);
 
-      for (let i = 0; i < rawLen; i++) {
-        const white = Math.random() * 2 - 1;
-        a = a * smoothness + white * alpha;
-        b = b * smoothness + a * alpha;
-        // Gentle DC blocker
-        dc = dc * 0.999 + b * 0.001;
-        const val = b - dc;
-        raw[i] = val;
-        const abs = Math.abs(val);
-        if (abs > peak) peak = abs;
+    for (let ch = 0; ch < channels; ch++) {
+      const src = rawBuf.getChannelData(ch);
+      const dst = loopBuf.getChannelData(ch);
+
+      // Copy main body
+      for (let i = fadeLen; i < outLen; i++) {
+        dst[i] = src[trim + i];
       }
 
-      const out = buffer.getChannelData(ch);
-      const norm = 0.45 / peak;
-      for (let i = 0; i < finalLen; i++) {
-        out[i] = raw[i] * norm;
-      }
-
-      // Equal-power sine/cosine crossfade for 100% seamless click-free looping
+      // Equal-power crossfade tail into head
       for (let i = 0; i < fadeLen; i++) {
         const theta = (i / fadeLen) * (Math.PI / 2);
-        out[i] = raw[i] * norm * Math.sin(theta) + raw[finalLen + i] * norm * Math.cos(theta);
+        const headSample = src[trim + i];
+        const tailSample = src[trim + outLen + i];
+        dst[i] = headSample * Math.sin(theta) + tailSample * Math.cos(theta);
       }
     }
-    return buffer;
+    return loopBuf;
+  }
+
+  async _loadAmbientBuffer(key) {
+    if (this._ambientBuffers.has(key)) return this._ambientBuffers.get(key);
+    if (this._ambientLoading.has(key)) return this._ambientLoading.get(key);
+    const url = AMBIENT_TRACKS[key];
+    if (!url || !this.ctx) return null;
+
+    const promise = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arr) => this.ctx.decodeAudioData(arr))
+      .then((decoded) => {
+        const seamless = this._makeSeamlessLoopBuffer(decoded, 1.6);
+        this._ambientBuffers.set(key, seamless);
+        this._ambientLoading.delete(key);
+        return seamless;
+      })
+      .catch(() => {
+        this._ambientLoading.delete(key);
+        return null;
+      });
+
+    this._ambientLoading.set(key, promise);
+    return promise;
+  }
+
+  async _loadBowlBuffer() {
+    if (this._bowlBuffer) return this._bowlBuffer;
+    if (this._bowlLoading) return this._bowlLoading;
+    if (!this.ctx) return null;
+
+    this._bowlLoading = fetch(BOWL_TRACK)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arr) => this.ctx.decodeAudioData(arr))
+      .then((decoded) => {
+        this._bowlBuffer = decoded;
+        this._bowlLoading = null;
+        return decoded;
+      })
+      .catch(() => {
+        this._bowlLoading = null;
+        return null;
+      });
+
+    return this._bowlLoading;
   }
 
   async preloadVoices(keys = Object.keys(VOICE_CLIPS)) {
@@ -351,7 +361,7 @@ export class ZenAudioEngine {
       this._activeVoiceGain = g;
 
       if (duckAmbient && this.ambientBus) {
-        this.ambientBus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.18);
+        this.ambientBus.gain.setTargetAtTime(0.55, ctx.currentTime, 0.18);
       }
 
       src.onended = () => {
@@ -398,43 +408,54 @@ export class ZenAudioEngine {
   }
 
   /**
-   * Pure-sine Himalayan Copper Singing Bowl strike (zero noise click, lush 10s decay)
+   * Authentic Tibetan Copper Singing Bowl (uses real studio recording bowl.mp3;
+   * clean pure-sine fallback only while bowl.mp3 is still downloading on first tap)
    */
   playBowl(kind = 'start') {
     const ctx = this.ensureContext();
     if (!ctx || this.masterMuted) return;
 
-    const now = ctx.currentTime;
     const profiles = {
-      start: { base: 198, decay: 10.0, gain: 0.22 },
-      end: { base: 216, decay: 11.0, gain: 0.24 },
-      interval: { base: 324, decay: 6.0, gain: 0.14 },
-      seat: { base: 256, decay: 5.5, gain: 0.15 }
+      start: { rate: 0.92, gain: 0.68, base: 198, decay: 9.0 },
+      end: { rate: 1.0, gain: 0.72, base: 216, decay: 10.0 },
+      interval: { rate: 1.24, gain: 0.42, base: 324, decay: 5.5 },
+      seat: { rate: 1.08, gain: 0.46, base: 256, decay: 5.0 }
     };
     const p = profiles[kind] || profiles.start;
 
-    const partials = [
-      { freq: p.base, amp: p.gain, decay: p.decay },
-      { freq: p.base + 0.9, amp: p.gain * 0.58, decay: p.decay * 0.94 },
-      { freq: p.base * 2.756, amp: p.gain * 0.26, decay: p.decay * 0.65 },
-      { freq: p.base * 2.756 + 1.2, amp: p.gain * 0.12, decay: p.decay * 0.58 },
-      { freq: p.base * 5.404, amp: p.gain * 0.06, decay: p.decay * 0.36 }
-    ];
+    if (this._bowlBuffer) {
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = this._bowlBuffer;
+      src.playbackRate.value = p.rate;
 
-    partials.forEach((pt) => {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(p.gain, now + 0.02);
+
+      src.connect(g);
+      g.connect(this.masterGain);
+      src.start(now);
+      return;
+    }
+
+    // Trigger load for subsequent chimes, and play pure-sine chime immediately
+    this._loadBowlBuffer().catch(() => null);
+    const now = ctx.currentTime;
+    [
+      { freq: p.base, amp: 0.18, decay: p.decay },
+      { freq: p.base + 0.85, amp: 0.1, decay: p.decay * 0.9 },
+      { freq: p.base * 2.756, amp: 0.045, decay: p.decay * 0.6 }
+    ].forEach((pt) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(pt.freq, now);
-
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(pt.amp, now + 0.06);
+      g.gain.linearRampToValueAtTime(pt.amp, now + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, now + pt.decay);
-
       osc.connect(g);
       g.connect(this.masterGain);
-      g.connect(this.reverbSend);
-
       osc.start(now);
       osc.stop(now + pt.decay + 0.1);
     });
@@ -484,7 +505,6 @@ export class ZenAudioEngine {
 
     osc.connect(g);
     g.connect(this.masterGain);
-    g.connect(this.reverbSend);
     osc.start(now);
     osc.stop(now + 1.75);
   }
@@ -493,34 +513,76 @@ export class ZenAudioEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
     if (this.ambientActive) {
+      this._ensureActiveAmbientLayers();
       this._applyAllLevels();
       return;
     }
     this.ambientActive = true;
+    this._ambientSessionToken += 1;
 
-    this._startStreamLayer();
-    this._startWindLayer();
-    this._startRainLayer();
-    this._startBirdsScheduler();
+    this._ensureActiveAmbientLayers();
     this._startChakraLayer(this.chakraPresetId);
     this._applyAllLevels();
+  }
+
+  _ensureActiveAmbientLayers() {
+    const token = this._ambientSessionToken;
+    Object.keys(AMBIENT_TRACKS).forEach((key) => {
+      if ((this.levels[key] || 0) > 0.01 && !this._layers[key]) {
+        this._startRealTrackLayer(key, token);
+      }
+    });
+  }
+
+  async _startRealTrackLayer(key, sessionToken) {
+    if (this._layers[key]) return;
+    // Mark placeholder to prevent duplicate fetches
+    this._layers[key] = { loading: true };
+
+    const buffer = await this._loadAmbientBuffer(key);
+    if (!this.ambientActive || sessionToken !== this._ambientSessionToken || !this.ctx || !buffer) {
+      if (this._layers[key]?.loading) delete this._layers[key];
+      return;
+    }
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+
+    const outGain = ctx.createGain();
+    outGain.gain.setValueAtTime(0.0001, now);
+
+    src.connect(outGain);
+    outGain.connect(this.ambientBus);
+
+    // Randomize start offset slightly so multiple layers feel organic every visit
+    const offset = Math.random() * Math.max(0.1, buffer.duration - 2);
+    src.start(now, offset);
+
+    this._layers[key] = {
+      loading: false,
+      gain: outGain,
+      nodes: [src, outGain]
+    };
+
+    const target = (this.levels[key] || 0) * (AMBIENT_GAIN_SCALE[key] || 0.45);
+    outGain.gain.setTargetAtTime(Math.max(0.0001, target), now, 0.8);
   }
 
   stopAmbient() {
     if (!this.ambientActive) return;
     this.ambientActive = false;
+    this._ambientSessionToken += 1;
 
-    clearTimeout(this._birdTimer);
-    clearTimeout(this._dropletTimer);
     clearTimeout(this._sympatheticTimer);
-    this._birdTimer = null;
-    this._dropletTimer = null;
     this._sympatheticTimer = null;
 
     const now = this.ctx ? this.ctx.currentTime : 0;
 
     Object.values(this._layers).forEach((layer) => {
-      if (!layer) return;
+      if (!layer || layer.loading) return;
       try {
         layer.gain.gain.cancelScheduledValues(now);
         layer.gain.gain.setTargetAtTime(0.0001, now, 0.25);
@@ -546,7 +608,7 @@ export class ZenAudioEngine {
   setMasterMuted(muted) {
     this.masterMuted = muted;
     if (this.ctx && this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.88, this.ctx.currentTime, 0.12);
+      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.9, this.ctx.currentTime, 0.12);
     }
   }
 
@@ -557,6 +619,9 @@ export class ZenAudioEngine {
       this.voiceBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.12);
     }
     if (this.ambientActive) {
+      if (AMBIENT_TRACKS[key] && v > 0.01 && !this._layers[key]) {
+        this._startRealTrackLayer(key, this._ambientSessionToken);
+      }
       this._applyAllLevels();
     }
   }
@@ -576,248 +641,23 @@ export class ZenAudioEngine {
     if (this.voiceBus) {
       this.voiceBus.gain.setTargetAtTime(this.levels.voice ?? 0.9, now, 0.12);
     }
-    if (this._layers.stream) {
-      this._layers.stream.gain.gain.setTargetAtTime(this.levels.stream * 0.17, now, 0.25);
-    }
-    if (this._layers.wind) {
-      this._layers.wind.gain.gain.setTargetAtTime(this.levels.wind * 0.22, now, 0.25);
-    }
-    if (this._layers.rain) {
-      this._layers.rain.gain.gain.setTargetAtTime(this.levels.rain * 0.14, now, 0.25);
-    }
-    if (this._chakraNodes && this._chakraNodes.gain) {
-      this._chakraNodes.gain.gain.setTargetAtTime(this.levels.chakra * 0.24, now, 0.35);
-    }
-  }
 
-  /**
-   * Warm babbling mountain creek (low-passed silky murmur + musical water droplets, ZERO static hiss)
-   */
-  _startStreamLayer() {
-    const ctx = this.ctx;
-    const src = ctx.createBufferSource();
-    src.buffer = this.streamNoiseBuffer;
-    src.loop = true;
-
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 190;
-
-    // Gentle low-mid water warmth — strictly capped below 1050Hz so zero electrical hiss
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 780;
-    lp.Q.value = 0.8;
-
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.22;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 180;
-    lfo.connect(lfoGain);
-    lfoGain.connect(lp.frequency);
-
-    const outGain = ctx.createGain();
-    outGain.gain.value = 0.0001;
-
-    src.connect(hp);
-    hp.connect(lp);
-    lp.connect(outGain);
-    // Dry only (do NOT send noise to reverb!)
-    outGain.connect(this.ambientBus);
-
-    src.start();
-    lfo.start();
-
-    this._layers.stream = { gain: outGain, nodes: [src, lfo, hp, lp, lfoGain, outGain] };
-
-    // Crisp musical creek water droplets (routed cleanly to hall reverb)
-    const scheduleDroplet = () => {
-      if (!this.ambientActive) return;
-      const delay = 1300 + Math.random() * 2900;
-      this._dropletTimer = setTimeout(() => {
-        if (this.ambientActive && this.levels.stream > 0.05 && !this.masterMuted) {
-          this._triggerWaterDroplet(this.levels.stream);
-        }
-        scheduleDroplet();
-      }, delay);
-    };
-    scheduleDroplet();
-  }
-
-  _triggerWaterDroplet(level) {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-
-    const fStart = 880 + Math.random() * 620;
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(fStart, now);
-    osc.frequency.exponentialRampToValueAtTime(fStart * 1.55, now + 0.06);
-
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.022 * level, now + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
-
-    osc.connect(g);
-    if (pan) {
-      pan.pan.value = (Math.random() * 1.1) - 0.55;
-      g.connect(pan);
-      pan.connect(this.reverbSend);
-      pan.connect(this.ambientBus);
-    } else {
-      g.connect(this.reverbSend);
-    }
-
-    osc.start(now);
-    osc.stop(now + 0.12);
-  }
-
-  /**
-   * Velvety mountain pine breeze (deep warm air below 460Hz, zero static)
-   */
-  _startWindLayer() {
-    const ctx = this.ctx;
-    const src = ctx.createBufferSource();
-    src.buffer = this.windNoiseBuffer;
-    src.loop = true;
-
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 340;
-    lp.Q.value = 0.6;
-
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.065;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 110;
-    lfo.connect(lfoGain);
-    lfoGain.connect(lp.frequency);
-
-    const gustLfo = ctx.createOscillator();
-    gustLfo.frequency.value = 0.095;
-    const gustAmp = ctx.createGain();
-    gustAmp.gain.value = 0.25;
-
-    const swellGain = ctx.createGain();
-    swellGain.gain.value = 0.72;
-    gustLfo.connect(gustAmp);
-    gustAmp.connect(swellGain.gain);
-
-    const outGain = ctx.createGain();
-    outGain.gain.value = 0.0001;
-
-    src.connect(lp);
-    lp.connect(swellGain);
-    swellGain.connect(outGain);
-    // Dry only (zero reverb mud/static)
-    outGain.connect(this.ambientBus);
-
-    src.start();
-    lfo.start();
-    gustLfo.start();
-
-    this._layers.wind = { gain: outGain, nodes: [src, lfo, gustLfo, lp, lfoGain, gustAmp, swellGain, outGain] };
-  }
-
-  /**
-   * Soft forest drizzle (warm damped high end, zero harsh sizzle)
-   */
-  _startRainLayer() {
-    const ctx = this.ctx;
-    const src = ctx.createBufferSource();
-    src.buffer = this.rainNoiseBuffer;
-    src.loop = true;
-
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 340;
-
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1850;
-
-    const outGain = ctx.createGain();
-    outGain.gain.value = 0.0001;
-
-    src.connect(hp);
-    hp.connect(lp);
-    lp.connect(outGain);
-    outGain.connect(this.ambientBus);
-
-    src.start();
-    this._layers.rain = { gain: outGain, nodes: [src, hp, lp, outGain] };
-  }
-
-  _startBirdsScheduler() {
-    const loop = () => {
-      if (!this.ambientActive) return;
-      const waitMs = 2800 + Math.random() * 5400;
-      this._birdTimer = setTimeout(() => {
-        if (this.ambientActive && this.levels.birds > 0.04 && !this.masterMuted) {
-          this._triggerForestBird(this.levels.birds);
-        }
-        loop();
-      }, waitMs);
-    };
-    this._birdTimer = setTimeout(() => {
-      if (this.ambientActive && this.levels.birds > 0.04 && !this.masterMuted) {
-        this._triggerForestBird(this.levels.birds);
+    Object.keys(AMBIENT_TRACKS).forEach((key) => {
+      const layer = this._layers[key];
+      if (layer && !layer.loading && layer.gain) {
+        const target = (this.levels[key] || 0) * (AMBIENT_GAIN_SCALE[key] || 0.45);
+        layer.gain.gain.setTargetAtTime(target <= 0.001 ? 0.0001 : target, now, 0.25);
       }
-      loop();
-    }, 900);
-  }
+    });
 
-  _triggerForestBird(level) {
-    const ctx = this.ctx;
-    if (!ctx) return;
-
-    const panVal = (Math.random() * 1.4) - 0.7;
-    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-    if (pan) {
-      pan.pan.value = panVal;
-      pan.connect(this.reverbSend);
-      const dry = ctx.createGain();
-      dry.gain.value = 0.4;
-      pan.connect(dry);
-      dry.connect(this.ambientBus);
-    }
-
-    const noteCount = Math.random() < 0.55 ? 2 : 3;
-    const baseFreq = 2200 + Math.random() * 1400;
-    const now = ctx.currentTime;
-
-    for (let i = 0; i < noteCount; i++) {
-      const startT = now + i * (0.15 + Math.random() * 0.09);
-      const dur = 0.1 + Math.random() * 0.08;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-
-      const f1 = baseFreq * (0.92 + Math.random() * 0.22);
-      const f2 = f1 * (Math.random() < 0.5 ? 1.2 : 0.8);
-      osc.frequency.setValueAtTime(f1, startT);
-      osc.frequency.exponentialRampToValueAtTime(f2, startT + dur * 0.65);
-      osc.frequency.exponentialRampToValueAtTime(f1 * 1.04, startT + dur);
-
-      const peak = (0.026 + Math.random() * 0.016) * level;
-      g.gain.setValueAtTime(0.0001, startT);
-      g.gain.linearRampToValueAtTime(peak, startT + dur * 0.3);
-      g.gain.exponentialRampToValueAtTime(0.0001, startT + dur);
-
-      osc.connect(g);
-      if (pan) g.connect(pan);
-      else g.connect(this.reverbSend);
-      osc.start(startT);
-      osc.stop(startT + dur + 0.04);
+    if (this._chakraNodes && this._chakraNodes.gain) {
+      const target = (this.levels.chakra || 0) * 0.22;
+      this._chakraNodes.gain.gain.setTargetAtTime(target <= 0.001 ? 0.0001 : target, now, 0.35);
     }
   }
 
   /**
-   * 100% pure-sine penetrating chakra resonance with ultra-slow organic singing-bowl shimmer
-   * (zero triangle buzz, zero transformer hum)
+   * 100% pure-sine penetrating Himalayan chakra resonance (zero noise, zero triangle buzz)
    */
   _startChakraLayer(presetId) {
     if (!this.ctx || !presetId || presetId === 'off') return;
@@ -830,18 +670,17 @@ export class ZenAudioEngine {
 
     const bus = ctx.createGain();
     bus.gain.setValueAtTime(0.0001, now);
-    bus.gain.setTargetAtTime(this.levels.chakra * 0.24, now, 1.5);
+    bus.gain.setTargetAtTime((this.levels.chakra || 0) * 0.22, now, 1.6);
 
-    // Velvety lowpass filter with slow 15s meditative swell
     const toneFilter = ctx.createBiquadFilter();
     toneFilter.type = 'lowpass';
-    toneFilter.frequency.value = 780;
+    toneFilter.frequency.value = 680;
     toneFilter.Q.value = 0.5;
 
     const filterLfo = ctx.createOscillator();
-    filterLfo.frequency.value = 0.06;
+    filterLfo.frequency.value = 0.055;
     const filterLfoGain = ctx.createGain();
-    filterLfoGain.gain.value = 210;
+    filterLfoGain.gain.value = 180;
     filterLfo.connect(filterLfoGain);
     filterLfoGain.connect(toneFilter.frequency);
     filterLfo.start(now);
@@ -849,7 +688,6 @@ export class ZenAudioEngine {
 
     toneFilter.connect(bus);
     bus.connect(this.ambientBus);
-    bus.connect(this.reverbSend);
 
     const addPureSine = (freq, amp, panPos = 0) => {
       const osc = ctx.createOscillator();
@@ -872,14 +710,13 @@ export class ZenAudioEngine {
       nodes.push(osc, g);
     };
 
-    // Pure sine harmonic stack with ultra-gentle singing-bowl shimmer (< 0.85Hz)
     addPureSine(preset.sub, 0.22, 0);
     addPureSine(preset.base, 0.2, -0.35);
     addPureSine(preset.base + (preset.shimmerHz || 0.65), 0.19, 0.35);
-    addPureSine(preset.base * 1.5, 0.055, 0.12); // pure sine fifth — warm & velvety
-    addPureSine(preset.high, 0.06, -0.15);
+    addPureSine(preset.base * 1.5, 0.05, 0.12);
+    addPureSine(preset.high, 0.055, -0.15);
     if (preset.shimmer) {
-      addPureSine(preset.shimmer, 0.022, 0.2);
+      addPureSine(preset.shimmer, 0.02, 0.2);
     }
 
     this._chakraNodes = { gain: bus, nodes: [...nodes, toneFilter, bus] };
@@ -907,11 +744,11 @@ export class ZenAudioEngine {
     osc.frequency.setValueAtTime(freq, now);
 
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.042 * level, now + 2.4);
+    g.gain.linearRampToValueAtTime(0.038 * level, now + 2.4);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 8.5);
 
     osc.connect(g);
-    g.connect(this.reverbSend);
+    g.connect(this.ambientBus);
     osc.start(now);
     osc.stop(now + 8.8);
   }

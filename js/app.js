@@ -2,7 +2,7 @@
  * Main application orchestrator for 【网上禅修堂】.
  */
 
-import { CHAKRA_PRESETS, ZenAudioEngine } from './audio.js';
+import { CHAKRA_PRESETS, ZenAudioEngine } from './audio.js?v=3.0.0';
 import { BreathworkController } from './breath.js';
 import { HallController } from './hall.js';
 import { PresenceManager } from './presence.js';
@@ -533,7 +533,10 @@ if ('serviceWorker' in navigator) {
     window.location.reload();
   });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   });
 }
 

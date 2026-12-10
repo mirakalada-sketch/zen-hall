@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zen-hall-v2.3.0';
+const CACHE_NAME = 'zen-hall-v3.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,11 @@ const CORE_ASSETS = [
   './assets/figures/self_avatar.png',
   './assets/figures/self_female.png',
   './assets/figures/cushion_empty.png',
+  './audio/ambient/birds.mp3',
+  './audio/ambient/stream.mp3',
+  './audio/ambient/wind.mp3',
+  './audio/ambient/rain.mp3',
+  './audio/ambient/bowl.mp3',
   './audio/voice/qizhi_1.mp3',
   './audio/voice/qizhi_2.mp3',
   './audio/voice/qizhi_3.mp3',
@@ -81,9 +86,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/');
 
   if (isCodeOrDoc) {
-    // Network-first for HTML/CSS/JS so PWA upgrades cleanly, with instant offline cache fallback
+    // Network-first with HTTP revalidation so PWA upgrades cleanly, with instant offline cache fallback
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
           if (response && response.status === 200 && response.type === 'basic') {
             const copy = response.clone();
