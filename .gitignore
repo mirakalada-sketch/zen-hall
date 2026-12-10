@@ -1,6 +1,8 @@
 .DS_Store
 Thumbs.db
 .vercel
+.cloudflare
+.wrangler
 .env
 .env.local
 node_modules/

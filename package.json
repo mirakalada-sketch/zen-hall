@@ -3,5 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "网上禅修堂 — 清幽山林手机端 PWA，支持多人实时共修、离线自然声景、脉轮颂钵共振与专业呼吸引导"
+  "description": "网上禅修堂 — 清幽山林手机端 PWA，支持多人实时共修、离线自然声景、脉轮颂钵共振与专业呼吸引导",
+  "scripts": {
+    "deploy": "cf deploy",
+    "dev": "cf dev"
+  },
+  "devDependencies": {
+    "cf": "^1.0.0",
+    "wrangler": "^4.172.1"
+  }
 }
