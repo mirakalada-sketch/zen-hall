@@ -1,7 +1,6 @@
 import { bindings, defineConfig, exports } from "cf/config";
 
 export default defineConfig({
-  accountId: "db3d1d3ec041307a9e1e67731cc361ec",
   worker: {
     name: "zen-hall",
     entrypoint: "./worker/index.js",
