@@ -1,0 +1,11 @@
+api
+worker
+node_modules
+.git
+.github
+.gitignore
+.assetsignore
+cloudflare.config.ts
+vercel.json
+package.json
+README.md
